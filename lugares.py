@@ -10,7 +10,7 @@ from pathlib import Path
 VERSAO = "1.0.0"
 # endereço https de um arquivo {"versao": "1.0.1", "url": "https://.../instalador.exe", "sha256": "..."}. Vazio = não procura versão nova.
 # Só vale para o instalador: na Microsoft Store, quem atualiza o programa é ela
-ENDERECO = ""
+ENDERECO = "https://github.com/girakk15/ai-dubber/releases/latest/download/versao.json"
 
 APP_DIR = Path(__file__).resolve().parent
 LOJA = (APP_DIR / "loja.txt").is_file()

@@ -30,7 +30,7 @@ INNO = ("https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetu
         "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732")
 PROGRAMA = ["app.py", "area.py", "atualizador.py", "janela.py", "legenda.py", "lugares.py", "midia.py", "midia.ps1", "motor.py", "quem.py",
             "recursos.py", "servidor.py", "silencio.py", "texto.py", "tradutor.py", "transcricao.py", "voz_local.py", "vozes.py",
-            "nomes.txt", "CONDICOES-DE-USO.txt", "LICENCAS-VOZES.txt", "LICENCA-SUPERTONIC.txt", "LICENCA-FONTE-JAKARTA.txt",
+            "nomes.txt", "LICENSE.md", "CONDICOES-DE-USO.txt", "LICENCAS-VOZES.txt", "LICENCA-SUPERTONIC.txt", "LICENCA-FONTE-JAKARTA.txt",
             "web", "extensao", "amostras", "ffmpeg"]
 
 

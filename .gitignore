@@ -5,6 +5,8 @@ _temp/
 atualizacoes/
 instalador/_cache/
 instalador/saida/
+instalador/_pacote/
+instalador/_indice/
 
 # baixados pelo programa na primeira vez
 /modelos/
