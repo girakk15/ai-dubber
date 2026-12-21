@@ -18,7 +18,12 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import ed25519
 from lugares import DADOS, ENDERECO, INSTALADO, LOJA, VERSAO
+
+# só vale uma versão nova assinada com a chave de quem publica, que nunca sai do PC dela (instalador/montar.py).
+# Assim, nem quem invadir o GitHub consegue fazer o programa instalar outra coisa
+CHAVE = bytes.fromhex("cc26ac336958bb695008b77bca318f0c65dc96f6759925619e63e2ccd27a9a55")
 
 PASTA = DADOS / "atualizacoes"
 _YTDLP = PASTA / "yt-dlp"
@@ -143,7 +148,11 @@ def _procurar():
     if not (INSTALADO and ENDERECO) or LOJA:
         return
     d = _json(ENDERECO)
-    if _numeros(d["versao"]) > _numeros(VERSAO) and d["url"].startswith("https://") and re.fullmatch(r"[0-9a-fA-F]{64}", d["sha256"]):
+    try:
+        assinada = ed25519.confere(CHAVE, ed25519.mensagem(d["versao"], d["url"], d["sha256"]), bytes.fromhex(d["assinatura"]))
+    except (KeyError, TypeError, ValueError):
+        assinada = False
+    if assinada and _numeros(d["versao"]) > _numeros(VERSAO) and d["url"].startswith("https://") and re.fullmatch(r"[0-9a-fA-F]{64}", d["sha256"]):
         _nova = {k: str(d[k]) for k in ("versao", "url", "sha256")}
 
 

@@ -1,7 +1,7 @@
 # Política de privacidade do AI Dubber
 
 Última atualização: 21 de dezembro de 2026.
-Responsável: PREENCHER (nome ou empresa). Contato: aidubber.app@gmail.com
+Responsável: Girakk. Contato: aidubber.app@gmail.com
 
 O AI Dubber funciona no seu computador. Os vídeos que você dubla, os textos traduzidos e as vozes geradas não são enviados ao responsável pelo programa. Ele não tem anúncios e não coleta estatísticas de uso.
 

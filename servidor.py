@@ -350,6 +350,7 @@ class Sessao:
         vid = str(d.get("id") or "")
         if not re.fullmatch(r"[\w-]{11}", vid, re.A):
             raise ValueError("Vídeo desconhecido.")
+        self.abriu = (vid, time.time())
         midia.OUVINTE.nova_aba()
         midia.OUVINTE.pausar(float(d.get("dur") or 0))
         if d.get("mudo"):
@@ -407,6 +408,9 @@ class Sessao:
 
     def aba(self, d):
         """A extensão conta o que a aba do vídeo está fazendo."""
+        if "confirmar" in d:  # é mesmo a aba que o botão “Assistir” acabou de abrir?
+            vid, quando = getattr(self, "abriu", ("", 0))
+            return {"ok": bool(vid) and d["confirmar"] == vid and time.time() - quando < 60}
         try:
             midia.OUVINTE.receber(d)
         except (KeyError, TypeError):
@@ -458,6 +462,14 @@ class _Handler(BaseHTTPRequestHandler):
 
     def log_message(self, *a):  # silencioso
         pass
+
+    def end_headers(self):
+        # nenhum site pode mostrar a tela do programa dentro dele (e enganar a pessoa para clicar) nem usar as respostas
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
 
     def _enviar(self, corpo, tipo, codigo=200, extra=None):
         self.send_response(codigo)

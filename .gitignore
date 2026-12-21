@@ -33,3 +33,7 @@ instalador/_indice/
 # conta de quem usa
 /conta.dat
 *.dat.parte
+
+# chave de quem publica as versoes (deve ficar fora do projeto)
+chave-de-versoes*
+*.key

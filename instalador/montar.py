@@ -28,7 +28,7 @@ PYTHON = ("https://www.python.org/ftp/python/3.14.7/python-3.14.7-embed-amd64.zi
           "d297e5ff019966817ad8502465176139f2d3d840fa4ed84b13bed399a6ab1f15")
 INNO = ("https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe",
         "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732")
-PROGRAMA = ["app.py", "area.py", "atualizador.py", "conta.py", "janela.py", "legenda.py", "lugares.py", "midia.py", "midia.ps1", "motor.py", "plano.py", "quem.py",
+PROGRAMA = ["app.py", "area.py", "atualizador.py", "conta.py", "ed25519.py", "janela.py", "legenda.py", "lugares.py", "midia.py", "midia.ps1", "motor.py", "plano.py", "quem.py",
             "recursos.py", "servidor.py", "silencio.py", "texto.py", "tradutor.py", "transcricao.py", "voz_local.py", "vozes.py",
             "nomes.txt", "LICENSE.md", "PRIVACIDADE.md", "CONDICOES-DE-USO.txt", "LICENCAS-VOZES.txt", "LICENCA-SUPERTONIC.txt", "LICENCA-FONTE-JAKARTA.txt",
             "web", "extensao", "amostras", "ffmpeg"]
@@ -166,6 +166,28 @@ def main():
     subprocess.run([str(inno()), "/Qp", f"/DVersao={lugares.VERSAO}", str(AQUI / "dublae.iss")], check=True)
     exe = SAIDA / f"AI-Dubber-{lugares.VERSAO}-instalador.exe"
     mostrar(exe)
+    lancamento(exe)
+
+
+CHAVE = Path.home() / ".ai-dubber" / "chave-de-versoes.txt"  # nunca dentro do projeto: quem tiver este arquivo publica versões
+
+
+def lancamento(exe):
+    """Pasta com o que vai para o Releases do GitHub: o instalador e o versao.json assinado."""
+    import ed25519
+    import atualizador
+    semente = bytes.fromhex(CHAVE.read_text(encoding="ascii").strip())
+    if ed25519.chave_publica(semente) != atualizador.CHAVE:
+        raise SystemExit(f"A chave em {CHAVE} não é a que o programa conhece (atualizador.CHAVE).")
+    pasta = SAIDA / f"release-{lugares.VERSAO}"
+    shutil.rmtree(pasta, ignore_errors=True)
+    pasta.mkdir()
+    shutil.copy(exe, pasta / exe.name)
+    sha = hashlib.sha256(exe.read_bytes()).hexdigest()
+    url = f"https://github.com/girakk15/ai-dubber/releases/download/v{lugares.VERSAO}/{exe.name}"
+    assinatura = ed25519.assinar(semente, ed25519.mensagem(lugares.VERSAO, url, sha)).hex()
+    (pasta / "versao.json").write_text(json.dumps({"versao": lugares.VERSAO, "url": url, "sha256": sha, "assinatura": assinatura}, indent=1), encoding="utf-8")
+    print(f"Para o Releases: {pasta}")
 
 
 def mostrar(exe):
