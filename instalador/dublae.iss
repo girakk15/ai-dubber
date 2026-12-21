@@ -10,7 +10,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-LicenseFile=..\CONDICOES-DE-USO.txt
+LicenseFile=..\licencas\CONDICOES-DE-USO.txt
 SetupIconFile=..\web\icones\dublae.ico
 UninstallDisplayIcon={app}\web\icones\dublae.ico
 OutputDir=saida
@@ -34,21 +34,24 @@ Type: filesandordirs; Name: "{app}\ffmpeg"
 Type: filesandordirs; Name: "{app}\web"
 Type: filesandordirs; Name: "{app}\licencas"
 Type: filesandordirs; Name: "{app}\__pycache__"
+Type: filesandordirs; Name: "{app}\programa"
+Type: files; Name: "{app}\*.py"
 
 [Files]
 Source: "_pacote\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\AI Dubber"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"; IconFilename: "{app}\web\icones\dublae.ico"; Comment: "Dubla vídeos do YouTube na sua língua"
-Name: "{autodesktop}\AI Dubber"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"; IconFilename: "{app}\web\icones\dublae.ico"; Comment: "Dubla vídeos do YouTube na sua língua"; Tasks: atalho
+Name: "{autoprograms}\AI Dubber"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programa\app.py"""; WorkingDir: "{app}"; IconFilename: "{app}\web\icones\dublae.ico"; Comment: "Dubla vídeos do YouTube na sua língua"
+Name: "{autodesktop}\AI Dubber"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programa\app.py"""; WorkingDir: "{app}"; IconFilename: "{app}\web\icones\dublae.ico"; Comment: "Dubla vídeos do YouTube na sua língua"; Tasks: atalho
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"; Description: "Abrir o AI Dubber"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app.py"""; WorkingDir: "{app}"; Flags: nowait; Check: AbrirDepois
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programa\app.py"""; WorkingDir: "{app}"; Description: "Abrir o AI Dubber"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programa\app.py"""; WorkingDir: "{app}"; Flags: nowait; Check: AbrirDepois
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\__pycache__"
+Type: filesandordirs; Name: "{app}\programa\__pycache__"
 
 [Code]
 function AbrirDepois: Boolean;

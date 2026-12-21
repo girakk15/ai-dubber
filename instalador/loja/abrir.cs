@@ -11,7 +11,7 @@ static class Abrir {
     [STAThread]
     static void Main() {
         string pasta = AppDomain.CurrentDomain.BaseDirectory;
-        var p = new ProcessStartInfo(Path.Combine(pasta, @"python\pythonw.exe"), "\"" + Path.Combine(pasta, "app.py") + "\"");
+        var p = new ProcessStartInfo(Path.Combine(pasta, @"python\pythonw.exe"), "\"" + Path.Combine(pasta, "programa", "app.py") + "\"");
         p.UseShellExecute = false;
         p.WorkingDirectory = pasta;
         Process.Start(p);

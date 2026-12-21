@@ -7,12 +7,12 @@ pessoa fica fora da pasta do programa: atualizar não apaga nada.
 import os
 from pathlib import Path
 
-VERSAO = "1.1.0"
+VERSAO = "1.1.1"
 # endereço https de um arquivo {"versao": "1.0.1", "url": "https://.../instalador.exe", "sha256": "..."}. Vazio = não procura versão nova.
 # Só vale para o instalador: na Microsoft Store, quem atualiza o programa é ela
 ENDERECO = "https://github.com/girakk15/ai-dubber/releases/latest/download/versao.json"
 
-APP_DIR = Path(__file__).resolve().parent
+APP_DIR = Path(__file__).resolve().parent.parent  # a pasta do programa; o código fica em programa/
 LOJA = (APP_DIR / "loja.txt").is_file()
 INSTALADO = (APP_DIR / "instalado.txt").is_file()
 _LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home())

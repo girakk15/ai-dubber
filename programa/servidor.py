@@ -39,7 +39,7 @@ ASSINATURA = "dublador-v2"
 
 def versao_dos_arquivos():
     """Muda quando o programa é atualizado: assim não se reaproveita um programa antigo que ficou aberto."""
-    return str(max(a.stat().st_mtime_ns for a in APP_DIR.glob("*.py")))
+    return str(max(a.stat().st_mtime_ns for a in Path(__file__).resolve().parent.glob("*.py")))
 
 
 VERSAO = versao_dos_arquivos()
@@ -67,7 +67,7 @@ class Sessao:
     def _vazio():
         return {"fase": "inicio", "etapa": 0, "texto": "", "frac": None, "eta": None, "log": [], "video": None,
                 "pessoas": [], "faixa": [], "aviso": None, "idioma": "pt-BR", "origem": None, "resultado": None, "erro": None,
-                "trad": None, "nav": None, "interrompendo": False}
+                "trad": None, "nav": None, "interrompendo": False, "limite": False}
 
     def mudar(self, **k):
         with self.cond:
@@ -102,7 +102,7 @@ class Sessao:
                     self._limpar()
                 elif self.rel is rel:
                     self._avisar({"log": traceback.format_exc()})
-                    self.mudar(fase="erro", erro=str(ex)[:400] or type(ex).__name__, trad=None)
+                    self.mudar(fase="erro", erro=str(ex)[:400] or type(ex).__name__, trad=None, limite=isinstance(ex, plano.Limite))
         threading.Thread(target=alvo, daemon=True).start()
 
     # ---- comandos da tela
@@ -320,10 +320,14 @@ class Sessao:
 
     @staticmethod
     def _pasta_da_lista(nome):
-        """Só aceita pastas que estão em “Meus vídeos”: nada fora dali pode ser aberto ou apagado."""
-        if nome not in {v["pasta"] for v in motor.lista_dublados()}:
+        """Só aceita pastas que estão em “Meus vídeos”: nada fora dali pode ser aberto ou apagado.
+
+        Confere direto a pasta, sem ler a lista inteira: o player pede um pedaço de áudio a cada 20 segundos."""
+        nome = nome if isinstance(nome, str) else ""
+        p = SAIDA_DIR / nome
+        if not nome or Path(nome).name != nome or nome in (".", "..") or p.resolve().parent != SAIDA_DIR.resolve() or not (p / "info.json").is_file():
             raise ValueError("Esse vídeo não está mais na lista.")
-        return SAIDA_DIR / nome
+        return p
 
     def apagar(self, d):
         nomes = d.get("pastas")
@@ -506,7 +510,7 @@ class _Handler(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(tam) or b"{}")
             self._json(getattr(SESSAO, nome)(d) or {"ok": True})
         except ValueError as ex:
-            self._json({"erro": str(ex)}, 400)
+            self._json({"erro": str(ex), **({"limite": True} if isinstance(ex, plano.Limite) else {})}, 400)
         except Exception as ex:
             self._json({"erro": f"{type(ex).__name__}: {ex}"[:300]}, 500)
 

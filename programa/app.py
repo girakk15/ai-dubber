@@ -7,6 +7,7 @@ import sys
 import time
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 
 import lugares
 
@@ -21,15 +22,17 @@ os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 def ja_aberto(assinatura, versao):
     """Se o programa já está rodando, devolve a porta dele. Um de antes da atualização só serve se estiver no meio de um vídeo."""
-    for porta in range(8865, 8870):
+    def serve(porta):
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/ola", timeout=0.4) as r:
                 d = json.loads(r.read())
-                if d.get("app") == assinatura and (d.get("versao") == versao or d.get("ocupado")):
-                    return porta
+                return d.get("app") == assinatura and (d.get("versao") == versao or d.get("ocupado"))
         except Exception:
-            pass
-    return None
+            return False
+    # todas ao mesmo tempo: no Windows, cada porta fechada leva 0,4 s para responder
+    portas = range(8865, 8900)  # as mesmas de servidor.iniciar
+    with ThreadPoolExecutor(len(portas)) as ex:
+        return next((p for p, ok in zip(portas, ex.map(serve, portas)) if ok), None)
 
 
 def _janelas():

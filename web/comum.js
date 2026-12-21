@@ -259,7 +259,7 @@ function avisarTela(texto, { tipo = "", acao = null, tempo = tipo === "ruim" ? 9
   c.append(r);
   conta();
 }
-const deuErro = e => avisarTela(e.message || String(e), { tipo:"ruim" });
+const deuErro = e => avisarTela(e.message || String(e), { tipo:"ruim", acao:e.limite ? ["Assinar", () => abrirConta(true)] : null });
 async function tentar(f, onde = deuErro) { try { await f(); } catch (e) { onde(e); } }
 
 async function mandar(nome, dados = {}) {
@@ -269,7 +269,7 @@ async function mandar(nome, dados = {}) {
   } catch (e) { throw new Error("O programa foi fechado. Abra o AI Dubber de novo."); }
   let j;
   try { j = await r.json(); } catch (e) { throw new Error("O programa foi atualizado com esta janela aberta. Feche todas as janelas do AI Dubber e abra de novo."); }
-  if (!r.ok) throw new Error(j.erro || "Erro " + r.status);
+  if (!r.ok) throw Object.assign(new Error(j.erro || "Erro " + r.status), { limite:!!j.limite });
   return j;
 }
 
@@ -452,7 +452,8 @@ addEventListener("DOMContentLoaded", () => {
 // ---- versão nova: avisa uma vez por janela, e só atualiza se a pessoa quiser
 addEventListener("load", () => setTimeout(async () => {
   if (sessionStorage.getItem("viuNova")) return;
-  const { nova } = await (await fetch("/api/atualizacao")).json();
+  let nova;
+  try { ({ nova } = await (await fetch("/api/atualizacao")).json()); } catch (e) { return; }
   if (!nova) return;
   sessionStorage.setItem("viuNova", nova);
   avisarTela(`Saiu a versão ${nova} do AI Dubber.`, { tempo:20000, acao:["Atualizar", () => tentar(async () => {

@@ -19,10 +19,10 @@ O código do AI Dubber é público para leitura. Ele **não** é software de có
 ## Exceções
 
 - Os Termos de Serviço do GitHub permitem ver este repositório e criar cópias (forks) dentro do GitHub. Esta licença não dá nenhum direito além desse.
-- Componentes de terceiros, como vozes, tradutor, FFmpeg, bibliotecas, ícones e fonte, seguem as próprias licenças, que prevalecem sobre esta. Veja [LICENCAS-VOZES.txt](LICENCAS-VOZES.txt), [LICENCA-SUPERTONIC.txt](LICENCA-SUPERTONIC.txt), [LICENCA-FONTE-JAKARTA.txt](LICENCA-FONTE-JAKARTA.txt) e [web/icones/LICENCAS.txt](web/icones/LICENCAS.txt).
+- Componentes de terceiros, como vozes, tradutor, FFmpeg, bibliotecas, ícones e fonte, seguem as próprias licenças, que prevalecem sobre esta. Veja [LICENCAS-VOZES.txt](licencas/LICENCAS-VOZES.txt), [LICENCA-SUPERTONIC.txt](licencas/LICENCA-SUPERTONIC.txt), [LICENCA-FONTE-JAKARTA.txt](licencas/LICENCA-FONTE-JAKARTA.txt) e [web/icones/LICENCAS.txt](web/icones/LICENCAS.txt).
 - Nada aqui limita direitos que a lei garante a você.
 
-O uso das vozes também segue as [condições de uso](CONDICOES-DE-USO.txt).
+O uso das vozes também segue as [condições de uso](licencas/CONDICOES-DE-USO.txt).
 
 ## Sem garantia
 

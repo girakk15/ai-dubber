@@ -8,8 +8,9 @@ import json
 import os
 import re
 import threading
+from pathlib import Path
 
-from lugares import APP_DIR, DADOS
+from lugares import DADOS
 
 MEMORIA = DADOS / "canais.json"
 _trava = threading.Lock()
@@ -34,7 +35,7 @@ def _lista():
     global _nomes
     if _nomes is None:
         _nomes = {}
-        for linha in (APP_DIR / "nomes.txt").read_text(encoding="utf-8").splitlines():
+        for linha in (Path(__file__).with_name("nomes.txt")).read_text(encoding="utf-8").splitlines():
             if linha[:2] in ("f ", "m "):
                 _nomes.update(dict.fromkeys(linha[2:].split(), linha[0]))
     return _nomes

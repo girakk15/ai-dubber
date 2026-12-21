@@ -98,6 +98,7 @@ async function ouvir(id) {
     if (!r.ok) throw new Error();
     const b = await r.blob();
     if (tocando !== id) return;
+    if (som.src.startsWith("blob:")) URL.revokeObjectURL(som.src);
     som.src = URL.createObjectURL(b);
     som.onended = parar;
     await som.play();
@@ -167,7 +168,7 @@ function mostrar(e) {
     if (r.player) $("p-assistir").href = "/acompanhar.html?d=" + encodeURIComponent(r.player);
     $("p-aviso").textContent = e.aviso || "";  // com vozes automáticas, pula a tela que mostraria isso
   }
-  if (e.fase === "erro") $("er-msg").textContent = e.erro;
+  if (e.fase === "erro") { $("er-msg").textContent = e.erro; $("er-assinar").hidden = !e.limite; $("er-voltar").hidden = !!e.limite; }
 }
 function mostrarElenco(e) {
   const chave = (e.video.id || e.video.titulo) + "|" + e.faixa.length + "|" + e.pessoas.length;
@@ -243,7 +244,7 @@ async function comecar(direto) {
   preparar("en", $("destino").value);
   tentar(() => mandar("preparar", { entrada:$("entrada").value, destino:$("destino").value, direto, ...saida() }), e => { avisar(e.message); $("entrada").focus(); });
 }
-$("form").onsubmit = ev => { ev.preventDefault(); comecar($("escolha").value === "auto"); };
+$("form").onsubmit = ev => { ev.preventDefault(); comecar($("escolha").value === "auto" || limitado); };
 $("destino2").onchange = () => { $("destino").value = $("destino2").value; resumir(); guardar(); carregarVozes($("destino2").value); };
 for (const i of PARES) {
   $(i).addEventListener("change", () => igualar(i, i + "0"));
@@ -252,7 +253,7 @@ for (const i of PARES) {
 for (const i of FIXAS) $(i).addEventListener("change", guardar);
 for (const i of FIXAS) $(i).addEventListener("change", resumir);
 for (const i of ["qualidade", "qualidade0"]) $(i).addEventListener("change", notaNivel);
-$("qualidade").addEventListener("change", () => carregarVozes($("destino2").value));
+$("qualidade").addEventListener("change", () => { const t = tocando; if (t) { parar(); ouvir(t); } });
 $("bt-dublar").onclick = () => tentar(() => {
   recado("", true);
   $("resposta").value = "";
@@ -334,8 +335,11 @@ async function verPlano() {
     $("plano-t").textContent = `Plano grátis: ${resta ? `${resta === 1 ? "resta 1 vídeo" : `restam ${resta} vídeos`} hoje, de até ${p.minutos} minutos` : "você já usou os vídeos de hoje"}.`;
   } catch (e) {}
 }
-addEventListener("conta", verPlano);
-$("plano-assinar").onclick = () => abrirConta(true);
+addEventListener("conta", async () => {
+  await verPlano();
+  if (!limitado && est.fase === "erro" && est.limite && est.video) usarLink("https://youtu.be/" + est.video.id);  // assinou: o vídeo volta, pronto para dublar
+});
+for (const i of ["plano-assinar", "er-assinar"]) $(i).onclick = () => abrirConta(true);
 async function recentes() {
   verPlano();
   try { dublados = await (await fetch("/api/lista")).json(); } catch (e) { return; }

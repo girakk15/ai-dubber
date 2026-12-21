@@ -20,7 +20,7 @@ from xml.sax.saxutils import escape
 
 AQUI = Path(__file__).resolve().parent
 PROJETO, CACHE, PACOTE, SAIDA = AQUI.parent, AQUI / "_cache", AQUI / "_pacote", AQUI / "saida"
-sys.path.insert(0, str(PROJETO))
+sys.path.insert(0, str(PROJETO / "programa"))
 import lugares   # noqa: E402
 import recursos  # noqa: E402
 
@@ -28,10 +28,7 @@ PYTHON = ("https://www.python.org/ftp/python/3.14.7/python-3.14.7-embed-amd64.zi
           "d297e5ff019966817ad8502465176139f2d3d840fa4ed84b13bed399a6ab1f15")
 INNO = ("https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe",
         "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732")
-PROGRAMA = ["app.py", "area.py", "atualizador.py", "conta.py", "ed25519.py", "janela.py", "legenda.py", "lugares.py", "midia.py", "midia.ps1", "motor.py", "plano.py", "quem.py",
-            "recursos.py", "servidor.py", "silencio.py", "texto.py", "tradutor.py", "transcricao.py", "voz_local.py", "vozes.py",
-            "nomes.txt", "LICENSE.md", "PRIVACIDADE.md", "CONDICOES-DE-USO.txt", "LICENCAS-VOZES.txt", "LICENCA-SUPERTONIC.txt", "LICENCA-FONTE-JAKARTA.txt",
-            "web", "extensao", "amostras", "ffmpeg"]
+PROGRAMA = ["programa", "web", "extensao", "amostras", "ffmpeg", "licencas", "LICENSE.md", "PRIVACIDADE.md"]
 
 
 def baixar(url, sha):
@@ -49,8 +46,8 @@ def python():
     pasta, pacotes = PACOTE / "python", PACOTE / "python" / "Lib" / "site-packages"
     with zipfile.ZipFile(baixar(*PYTHON)) as z:
         z.extractall(pasta)
-    # ".." é a pasta do programa: neste Python fechado, só entra o que está nesta lista
-    (pasta / "python314._pth").write_text("python314.zip\n.\nLib\\site-packages\n..\n", encoding="ascii")
+    # "..\programa" é o código do programa: neste Python fechado, só entra o que está nesta lista
+    (pasta / "python314._pth").write_text("python314.zip\n.\nLib\\site-packages\n..\\programa\n", encoding="ascii")
     rodas = CACHE / "pacotes"
     pip = [sys.executable, "-m", "pip", "--disable-pip-version-check", "-q"]
     lista = ["--require-hashes", "--only-binary", ":all:", "--no-deps", "-r", str(AQUI / "pacotes.txt")]
@@ -71,8 +68,8 @@ def python():
 
 
 def licencas():
-    destino = PACOTE / "licencas"
-    destino.mkdir()
+    destino = PACOTE / "licencas"  # já tem as do programa; aqui entram as dos componentes
+    destino.mkdir(exist_ok=True)
     shutil.copy(PACOTE / "python" / "LICENSE.txt", destino / "python.txt")
     shutil.copy(PACOTE / "ffmpeg" / "LICENSE.txt", destino / "ffmpeg.txt")
     shutil.copy(PROJETO / "web" / "icones" / "LICENCAS.txt", destino / "icones.txt")

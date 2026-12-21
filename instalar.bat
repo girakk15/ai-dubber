@@ -36,7 +36,7 @@ if errorlevel 1 (
   exit /b 1
 )
 rem atalho na area de trabalho, com o icone do programa
-powershell -NoProfile -Command "$n='AI Dubber'; $a=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\'+$n+'.lnk'); $a.TargetPath='%~dp0.venv\Scripts\pythonw.exe'; $a.Arguments='app.py'; $a.WorkingDirectory='%~dp0'; $a.IconLocation='%~dp0web\icones\dublae.ico'; $a.Description='Dubla videos do YouTube na sua lingua'; $a.Save()" >nul 2>nul
+powershell -NoProfile -Command "$n='AI Dubber'; $a=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\'+$n+'.lnk'); $a.TargetPath='%~dp0.venv\Scripts\pythonw.exe'; $a.Arguments='programa\app.py'; $a.WorkingDirectory='%~dp0'; $a.IconLocation='%~dp0web\icones\dublae.ico'; $a.Description='Dubla videos do YouTube na sua lingua'; $a.Save()" >nul 2>nul
 echo.
 echo ==============================================
 echo   Pronto! Da proxima vez, use o atalho "AI Dubber" da area de trabalho

@@ -21,6 +21,10 @@ _ARQ = DADOS / "uso.json"
 _trava = threading.Lock()
 
 
+class Limite(ValueError):
+    """O plano grátis não deixa: a tela oferece a assinatura."""
+
+
 def limitado():
     return LIMITES and not conta.assinante()
 
@@ -39,10 +43,10 @@ def conferir(vid, duracao=0):
     if not limitado():
         return
     if duracao > MINUTOS * 60:
-        raise ValueError(f"No plano grátis, o vídeo pode ter até {MINUTOS} minutos. Com a assinatura, não há limite.")
+        raise Limite(f"No plano grátis, o vídeo pode ter até {MINUTOS} minutos. Com a assinatura, não há limite.")
     feitos = _hoje()
     if vid not in feitos and len(feitos) >= POR_DIA:
-        raise ValueError(f"Você já dublou {POR_DIA} vídeos hoje, o limite do plano grátis. Volte amanhã ou assine para dublar sem limite.")
+        raise Limite(f"Você já dublou {POR_DIA} vídeos hoje, o limite do plano grátis. Volte amanhã ou assine para dublar sem limite.")
 
 
 def contar(vid):
