@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistir - AI Dubber</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/icones/favicon.png?v=5">
+<link rel="preload" href="/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estilo.css">
+<script src="/comum.js"></script>
+<style>
+  main { max-width:1200px; }
+  .dupla { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:40px; margin-top:32px; align-items:start; }
+  .agora { display:flex; align-items:center; gap:12px; } .agora h2 { font-size:24px; }
+  .ponto { flex:none; width:12px; height:12px; border-radius:50%; background:var(--fala); transition:background-color .2s; } .ponto.ok { background:var(--voz); box-shadow:0 0 0 4px color-mix(in srgb, var(--voz) 35%, transparent); }
+  #explica { margin-top:6px; min-height:3em; } #este { margin-top:12px; }
+  .principal { margin-top:16px; } #ligar { min-height:48px; }
+  .tira { margin-top:28px; } .tempos { display:flex; justify-content:space-between; margin-top:6px; font-size:13px; color:var(--suave); font-variant-numeric:tabular-nums; }
+  .controles { display:grid; gap:14px; margin-top:24px; font-size:15px; } .controles > div { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:40px; } .controles input { width:min(200px, 45%); } .controles input[type=checkbox] { width:22px; height:22px; margin:0; flex:none; } .controles .nota { display:block; }
+  .ajuste { display:flex; align-items:center; gap:6px; } .ajuste .bt { min-height:34px; padding:0 12px; font-size:14px; } .ajuste output { min-width:58px; text-align:center; }
+  /* o roteiro: a fala da vez fica marcada, como no texto de quem dubla */
+  .texto { padding:0; overflow:hidden; } .texto h2 { padding:16px 20px 12px; font-size:16px; border-bottom:1px solid var(--linha); }
+  #roteiro { list-style:none; margin:0; padding:12px; height:min(560px, calc(100vh - 290px)); min-height:260px; overflow:auto; scrollbar-width:thin; position:relative; }
+  #roteiro li { display:grid; grid-template-columns:48px 1fr; gap:8px; padding:8px; border-radius:8px; font-size:17px; line-height:1.45; } #roteiro small { padding-top:3px; font-size:13px; color:var(--suave); font-variant-numeric:tabular-nums; }
+  #roteiro mark { background:none; color:inherit; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px 4px; margin-left:-4px; } #roteiro .vez mark { background:var(--voz); color:var(--na-voz); } #roteiro.andando li:not(.vez) { color:var(--suave); }
+  #instalar { margin-top:20px; } #extensao { width:min(580px, calc(100vw - 32px)); } #extensao ol { margin:18px 0 0; padding-left:22px; display:grid; gap:12px; } #extensao code { overflow-wrap:anywhere; font-weight:600; } #extensao li .bt { min-height:30px; padding:0 10px; margin-left:8px; font-size:14px; } #extensao .nota { margin-top:18px; }
+  #como { margin-top:32px; } #como ol { margin:12px 0 0; padding-left:22px; line-height:1.8; max-width:70ch; }
+  @media (max-width:1000px) { .dupla { grid-template-columns:1fr; gap:28px; } #roteiro { height:320px; } }
+
+</style>
+</head>
+<body>
+<script>casca("assistir")</script>
+<main>
+  <header class="video"><img id="capa" alt="" hidden><div><h1 id="titulo" style="font-size:24px">Carregando…</h1><p class="nota" id="detalhe"></p></div><button class="bt" id="vozes" hidden>Trocar a voz</button></header>
+  <div class="dupla">
+    <section>
+      <div class="agora"><div class="ponto" id="ponto"></div><h2 id="estado" role="status">Carregando</h2></div>
+      <p class="suave" id="explica"></p>
+      <button class="bt" id="este" hidden>É este vídeo</button>
+      <div class="linha principal"><button class="bt forte grande" id="abrir" disabled><i data-i="play"></i>Assistir no YouTube</button><button class="bt" id="ligar" hidden>Desligar a voz</button></div>
+      <div class="tira" id="faixa" aria-hidden="true"></div>
+      <div class="tempos" aria-hidden="true"><span id="t-agora">0:00</span><span id="t-fim"></span></div>
+      <div class="controles">
+        <div><label for="volume">Volume da voz</label><input type="range" id="volume" min="0" max="100" value="100"></div>
+        <div><label for="original">Som original do vídeo<span class="nota">O volume dele é o do próprio YouTube.</span></label><input type="checkbox" id="original"></div>
+        <div><label for="sozinho">Reconhecer o vídeo sozinho<span class="nota">Abriu no YouTube um vídeo já dublado, a voz entra.</span></label><input type="checkbox" id="sozinho"></div>
+        <div><span>Voz fora do tempo?</span><div class="ajuste"><button class="bt" id="menos">Adiantar</button><output id="atraso">0,0 s</output><button class="bt" id="mais">Atrasar</button></div></div>
+      </div>
+    </section>
+    <section class="cartao texto"><h2>Roteiro dublado</h2><ol id="roteiro" tabindex="0" aria-label="Roteiro dublado"></ol></section>
+  </div>
+  <details id="como"><summary>Como funciona</summary><ol class="suave">
+    <li>“Assistir no YouTube” abre uma página nova no seu navegador, do começo, já com a voz. Não precisa instalar nada.</li>
+    <li>Se você mesmo abrir no YouTube um vídeo já dublado, o AI Dubber reconhece e a voz entra de onde ele estiver.</li>
+    <li>O som original toca junto com a voz. Para aumentar ou diminuir, use o volume do YouTube.</li>
+    <li>Para ouvir só a voz, desligue “Som original do vídeo” aqui. O navegador inteiro fica sem som, e volta quando você liga de novo, fecha esta janela ou passa 1 minuto sem o vídeo tocar.</li>
+    <li>Não deixe o volume do YouTube no zero: assim o Windows para de enxergar o vídeo, e a voz para.</li>
+    <li>Se ele não começar sozinho, dê play lá. A voz pausa, pula e muda de velocidade junto com o vídeo.</li>
+    <li>Deixe esta janela aberta, mesmo atrás do navegador.</li>
+  </ol></details>
+  <button class="bt" id="instalar" hidden>Adicionar a extensão</button>
+</main>
+<dialog id="extensao" class="suavemente" aria-labelledby="x-titulo" aria-describedby="x-texto">
+  <h2 id="x-titulo">Adicione a extensão para uma sincronia melhor</h2>
+  <p id="x-texto"></p>
+  <ol>
+    <li>No seu navegador, abra <code id="pagina"></code><button class="bt" data-copia="pagina">Copiar</button></li>
+    <li>Ligue o “Modo do desenvolvedor”.</li>
+    <li>Clique em “Carregar sem compactação” e escolha a pasta <code id="pasta"></code><button class="bt" data-copia="pasta">Copiar</button></li>
+  </ol>
+  <p class="nota">Este aviso fecha sozinho quando a extensão responder.</p>
+  <div class="linha"><button class="bt quieto" id="x-nunca">Não mostrar de novo</button><button class="bt forte" id="x-depois" autofocus>Agora não</button></div>
+</dialog>
+<script src="/acompanhar.js"></script>
+</body>
+</html>

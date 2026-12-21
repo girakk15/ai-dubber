@@ -1,0 +1,6 @@
+onnxruntime
+yt-dlp
+sherpa-onnx
+ctranslate2
+sentencepiece
+numpy

@@ -1,0 +1,34 @@
+// Cuida de uma aba só: a que o Dublador abriu. Nada sai deste PC: o aviso vai para o programa, em 127.0.0.1.
+const avisar = (porta, dados) => fetch(`http://127.0.0.1:${porta}/api/aba`, {
+  method:"POST", headers:{ "X-Dublador":"1", "Content-Type":"application/json" }, body:JSON.stringify(dados)
+}).catch(() => {});  // o Dublador foi fechado
+const qual = url => { try { const u = new URL(url); return u.searchParams.get("v") || (/^\/(?:shorts|live)\/([\w-]{11})/.exec(u.pathname) || [])[1]; } catch (e) {} };
+
+async function tratar(m, aba) {
+  if (m.porta >= 8865 && m.porta < 8900) {  // página nova aberta pelo botão "Assistir"
+    await chrome.storage.session.set({ aba:aba.id, porta:m.porta });
+    const outras = await chrome.tabs.query({ url:"https://www.youtube.com/*" });
+    const repetidas = outras.filter(t => t.id !== aba.id && qual(t.url) === m.video).map(t => t.id);
+    if (repetidas.length) await chrome.tabs.remove(repetidas).catch(() => {});
+    return { minha:true };
+  }
+  const g = await chrome.storage.session.get(["aba", "porta"]);
+  if (g.aba !== aba.id) return { minha:false };
+  if (m.estado) await avisar(g.porta, { ...m.estado, aba:aba.id });
+  return { minha:true };
+}
+chrome.runtime.onMessage.addListener((m, de, responder) => {
+  if (!de.tab) return;
+  tratar(m, de.tab).then(responder, () => responder({ minha:false }));
+  return true;
+});
+chrome.tabs.onRemoved.addListener(async id => {
+  const g = await chrome.storage.session.get(["aba", "porta"]);
+  if (g.aba !== id) return;
+  await chrome.storage.session.remove("aba");
+  avisar(g.porta, { aba:id, t:Date.now(), fechada:true });
+});
+// avisa a tela do Dublador que a extensão está pronta
+const ola = () => { for (let p = 8865; p < 8870; p++) avisar(p, { ola:true }); };
+chrome.runtime.onInstalled.addListener(ola);
+chrome.runtime.onStartup.addListener(ola);

@@ -1,0 +1,26 @@
+# ambiente e arquivos gerados
+.venv/
+__pycache__/
+_temp/
+atualizacoes/
+instalador/_cache/
+instalador/saida/
+
+# baixados pelo programa na primeira vez
+/modelos/
+/ffmpeg/
+*.parte
+
+# da pessoa que usa
+/dublados/
+/canais.json
+
+# só neste computador
+/backup_*/
+/LEIA-ME.txt
+/instalador/loja/FICHA-DA-LOJA.txt
+/instalador/loja/identidade.json
+/site/
+/testar-site.bat
+.env
+.env.*

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Dubber</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/icones/favicon.png?v=5">
+<link rel="preload" href="/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estilo.css">
+<script src="/comum.js"></script>
+<style>
+  main { max-width:880px; }
+  /* início: só o link. O resto fica numa linha que abre para quem quiser mudar */
+  #t-inicio { max-width:680px; margin:0 auto; padding-top:clamp(16px, 13vh, 150px); } #t-inicio h1 { text-align:center; font-size:36px; line-height:1.2; }
+  .colar { margin-top:32px; padding:8px; border:1px solid var(--borda); border-radius:20px; background:var(--folha); box-shadow:var(--sombra-leve); transition:border-color .12s, box-shadow .12s; }
+  .colar:has(#entrada:focus) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao), var(--sombra-leve); }
+  .colar .entra { display:flex; gap:8px; } .colar input { flex:1; min-width:0; height:52px; border:0; outline:0; background:none; padding:0 16px; font-size:18px; text-overflow:ellipsis; } .colar .entra .bt { min-height:52px; }
+  .de-onde { flex:none; display:flex; align-items:center; gap:12px; padding-left:12px; cursor:text; } .de-onde .yt { width:31px; height:22px; } .de-onde .elo { width:20px; height:20px; color:var(--suave); } .colar .de-onde + input { padding-left:4px; }
+  #form > .aviso { margin-top:10px; } .aviso.calmo { color:var(--tinta); }
+  #previa { margin-top:8px; padding:16px 12px 12px; border-top:1px solid var(--linha); animation:abre .24s var(--sai); }
+  @keyframes abre { from { opacity:0; transform:translateY(-6px); } }
+  #previa h2 { font-size:16px; } #previa img { width:112px; }
+  #mais { margin-top:20px; } #mais > summary { margin:0 auto; min-height:44px; padding:0 12px; border-radius:12px; } #mais > summary:hover { background:var(--leve); }
+  .linhas { display:grid; margin-top:8px; padding:4px 20px; animation:abre .2s var(--sai); } .linhas > div { display:grid; grid-template-columns:1fr minmax(0, 320px); gap:4px 24px; align-items:center; padding:14px 0; } .linhas > div + div { border-top:1px solid var(--linha); }
+  .linhas label { font-weight:600; } .linhas .nota { margin-top:2px; font-size:14px; line-height:1.45; }
+  .com-link :is(#recentes, #primeiros) { display:none; }  /* com o vídeo escolhido, só falta dublar */
+  .opcoes { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; margin-top:28px; }
+  .campo .nota { font-size:13px; line-height:1.4; }
+  #recentes { margin-top:48px; } #recentes header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  #recentes h2 { font-size:15px; font-weight:600; color:var(--suave); }
+  #recentes .grade { grid-template-columns:1fr; gap:2px; } #recentes .item a { display:flex; align-items:center; gap:16px; padding:8px; margin:0 -8px; border-radius:14px; transition:background-color .12s; } #recentes .item a:hover { background:var(--leve); } #recentes .item a:hover b { text-decoration:none; } #recentes .capa { flex:none; width:104px; margin:0; border-radius:8px; } #recentes b { flex:1; } #recentes .tempo { color:var(--suave); font-size:14px; font-variant-numeric:tabular-nums; }
+  #recentes header a { font-size:14px; font-weight:600; text-decoration:none; } #recentes header a:hover { text-decoration:underline; }
+  .roteiro { margin:56px 0 0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; counter-reset:n; } .roteiro li { counter-increment:n; padding-top:14px; border-top:2px solid var(--linha); } .roteiro li::before { content:counter(n) ". "; font-weight:700; }
+
+
+  /* em andamento */
+  #t-video { margin-bottom:28px; }
+  .tela > h1 + p { margin-top:6px; }
+  .tira { margin-top:24px; }
+  .etapas { list-style:none; margin:28px 0 0; padding:0; display:grid; gap:4px; }
+  .etapas li { display:grid; grid-template-columns:24px 1fr auto; gap:12px; align-items:center; min-height:44px; color:var(--suave); font-variant-numeric:tabular-nums; }
+  .etapas li::before { content:""; width:20px; height:20px; border:2px solid var(--linha); border-radius:50%; justify-self:center; }
+  .etapas .agora { color:var(--tinta); font-weight:600; } .etapas .agora::before { border-color:var(--linha); border-top-color:var(--acao); animation:gira .8s linear infinite; } @keyframes gira { to { transform:rotate(1turn); } }
+  .etapas .feito { color:var(--tinta); } .etapas .feito::before { border:0; background:var(--ok); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.500l5 5L20 6.500' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain; animation:marca .22s var(--sai); } @keyframes marca { from { transform:scale(.5); opacity:0; } }
+  .etapas small { font-size:14px; font-weight:400; color:var(--suave); }
+  .acoes { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:28px; } .acoes .fim { margin-left:auto; }
+  #detalhes { margin-top:40px; } pre { margin:12px 0 0; padding:14px; max-height:220px; overflow:auto; border-radius:9px; background:var(--folha); border:1px solid var(--linha); white-space:pre-wrap; font:13px/1.5 Consolas, monospace; }
+
+  /* vozes */
+  .vozes { list-style:none; margin:20px 0 0; padding:6px; max-height:max(230px, min(436px, 100vh - 530px)); overflow:auto; scrollbar-width:thin; }
+  .vozes li { display:flex; align-items:center; gap:12px; padding:0 10px 0 14px; border-radius:9px; transition:background-color .12s; } .vozes li:hover { background:var(--leve); } .vozes li:has(input:checked) { background:var(--banda); }
+  .vozes label { flex:1; display:grid; grid-template-columns:18px 1fr auto; gap:0 14px; align-items:center; padding:10px 0; cursor:pointer; } .vozes input { margin:0; width:18px; height:18px; } .vozes b { font-weight:600; }
+  .vozes small { grid-column:2; color:var(--suave); font-size:14px; } .vozes em { margin-left:10px; padding:1px 8px; border-radius:6px; background:var(--voz); color:var(--na-voz); font-size:13px; font-weight:600; font-style:normal; white-space:nowrap; }
+  .estrelas { grid-row:1 / span 2; grid-column:3; color:var(--estrela); font-size:14px; white-space:nowrap; } .estrelas s { color:var(--linha); text-decoration:none; }
+  .ouvir { width:44px; padding:0; border-color:transparent; background:none; } .ouvir.toca { background:var(--voz); color:var(--na-voz); border-color:var(--voz); }
+  .ouvir.abre .i { display:none; } .ouvir.abre::before { content:""; width:18px; height:18px; border:2px solid var(--linha); border-top-color:var(--acao); border-radius:50%; animation:gira .8s linear infinite; } .barras { display:flex; gap:3px; align-items:center; height:16px; } .barras i { width:3px; height:100%; border-radius:2px; background:currentColor; animation:fala .7s ease-in-out infinite alternate; } .barras i:nth-child(2) { animation-delay:-.4s; } .barras i:nth-child(3) { animation-delay:-.2s; } @keyframes fala { from { transform:scaleY(.25); } }
+  #t-elenco .opcoes { margin-top:24px; }
+  .fixa { position:sticky; bottom:0; z-index:2; display:flex; justify-content:space-between; gap:12px; margin:28px calc(50% - 50vw) 0; padding:14px calc(50vw - 50%); background:var(--fundo); border-top:1px solid var(--linha); }
+
+  /* tradução pelo chat */
+  .tarefas { list-style:none; margin:28px 0 0; padding:0; counter-reset:n; display:grid; gap:28px; } .tarefas li { counter-increment:n; display:grid; grid-template-columns:28px 1fr; gap:14px; }
+  .tarefas li::before { content:counter(n); display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--banda); font-size:14px; font-weight:700; } .tarefas .linha { margin-top:12px; }
+  .recado { margin-top:24px; font-weight:600; } .recado:empty { display:none; } .recado.ok { color:var(--ok); } .recado.ruim { color:var(--erro); } #manual { margin-top:24px; } #manual textarea { margin:12px 0 10px; }
+
+  /* pronto */
+  .selo { display:block; width:56px; height:56px; margin-bottom:18px; color:var(--ok); } .selo path { stroke-dasharray:1; stroke-dashoffset:0; animation:risca .45s .08s var(--sai) backwards; } @keyframes risca { from { stroke-dashoffset:1; } }
+  @media (max-width:860px) { .opcoes, .roteiro { grid-template-columns:1fr; } }
+  @media (max-width:560px) { #t-inicio h1 { font-size:28px; } .colar .entra .bt { padding:0 16px; } .de-onde { gap:8px; padding-left:8px; } .de-onde .yt { width:25px; height:18px; } .de-onde .elo { width:18px; height:18px; } .linhas > div { grid-template-columns:1fr; gap:8px; } .video img { width:96px; } .estrelas { display:none; } }
+</style>
+</head>
+<body>
+<script>casca("novo")</script>
+<main>
+
+<section id="t-inicio" hidden>
+  <form id="form">
+    <h1><label for="entrada">Qual vídeo você quer dublar?</label></h1>
+    <div class="colar"><div class="entra"><label class="de-onde" for="entrada"><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5.5" fill="#f03"/><path d="M11.2 5.7v8.600L18.500 10z" fill="#fff"/></svg><svg class="elo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.540.54l3-3a5 5 0 0 0-7.070-7.070l-1.720 1.710"/><path d="M14 11a5 5 0 0 0-7.540-.54l-3 3a5 5 0 0 0 7.070 7.070l1.710-1.710"/></svg></label><input id="entrada" type="text" placeholder="Cole o link do YouTube" autocomplete="off" spellcheck="false" aria-describedby="aviso"><button class="bt forte grande" id="bt-iniciar">Dublar</button></div>
+      <div class="video" id="previa" hidden><img id="pr-img" alt=""><div><h2 id="pr-titulo"></h2><p class="nota" id="pr-info" role="status"></p></div><a class="bt" id="pr-ver" hidden>Assistir</a></div></div>
+    <p class="aviso" id="aviso" role="alert"></p>
+    <details id="mais"><summary><span id="resumo">Opções</span></summary>
+      <div class="linhas cartao">
+        <div><div><label for="destino">Dublar para</label></div><span class="caixa"><select id="destino"></select></span></div>
+        <div><div><label for="escolha">Voz</label></div><span class="caixa"><select id="escolha"><option value="auto">A que mais combina com o vídeo</option><option value="antes">Quero ouvir e escolher antes</option></select></span></div>
+        <div><div><label for="qualidade0">Qualidade da voz</label><p class="nota nota-voz"></p></div><span class="caixa"><select id="qualidade0"></select></span></div>
+        <div><div><label for="tradutor0">Tradução</label><p class="nota nota-trad"></p></div><span class="caixa"><select id="tradutor0"><option value="auto">Automática (grátis)</option><option value="claude">Usar sua IA favorita (grátis)</option></select></span></div>
+      </div>
+    </details>
+  </form>
+  <section id="recentes" hidden><header><h2>Recentes</h2><a href="/biblioteca.html">Ver todos</a></header><div class="grade" id="r-grade"></div></section>
+  <ol class="roteiro" id="primeiros" hidden><li>Cole o link. O vídeo não é baixado, só o texto das falas.</li><li>O AI Dubber traduz e grava as vozes no seu dispositivo.</li><li>Assista no YouTube, com a voz dublada tocando junto.</li></ol>
+</section>
+
+<section id="t-video" class="video" hidden><img id="v-img" alt=""><div><h2 id="v-titulo"></h2><p class="nota" id="v-info"></p></div></section>
+
+<section id="t-elenco" class="tela" hidden>
+  <h1 tabindex="-1">Escolha a voz</h1>
+  <p class="suave" id="e-ordem">Elas já estão na ordem em que mais combinam com o vídeo.</p>
+  <p class="aviso calmo" id="e-aviso" role="status"></p>
+  <ul class="vozes cartao" id="pessoas-lista" aria-label="Vozes"></ul>
+  <div class="opcoes">
+    <div class="campo"><label for="destino2">Dublar para</label><span class="caixa"><select id="destino2"></select></span></div>
+    <div class="campo"><label for="qualidade">Qualidade da voz</label><span class="caixa"><select id="qualidade"></select></span><p class="nota nota-voz"></p></div>
+    <div class="campo"><label for="tradutor">Tradução</label><span class="caixa"><select id="tradutor"><option value="auto">Automática (grátis)</option><option value="claude">Usar sua IA generativa favorita (grátis)</option></select></span><p class="nota nota-trad"></p></div>
+  </div>
+  <div class="fixa"><button class="bt quieto" id="bt-outro">Trocar de vídeo</button><button class="bt forte grande" id="bt-dublar"><span>Dublar com <span id="b-voz"></span></span></button></div>
+</section>
+
+<section id="t-andamento" class="tela" hidden>
+  <h1 tabindex="-1" id="a-titulo">Dublando</h1>
+  <p class="suave" id="a-eta"></p>
+  <div class="tira" id="faixa" role="progressbar" aria-label="Andamento desta etapa" aria-valuemin="0" aria-valuemax="100"></div>
+  <ol class="etapas" id="passos"></ol>
+  <div class="acoes"><button class="bt" id="bt-sino" hidden><i data-i="sino"></i>Avisar quando terminar</button><button class="bt parar" id="bt-interromper"><i data-i="x"></i><span>Interromper</span></button><button class="bt quieto" id="bt-cancelar">Voltar às vozes</button></div>
+</section>
+
+<section id="t-traducao" class="tela" hidden>
+  <h1 tabindex="-1">Traduza com a sua IA favorita</h1>
+  <p class="suave" id="tr-resumo"></p>
+  <ol class="tarefas">
+    <li><div><h3 id="tr-passo"></h3><div class="linha"><button class="bt forte" id="bt-gpt">Abrir no ChatGPT</button><button class="bt forte" id="bt-claude">Abrir no Claude</button><button class="bt quieto" id="bt-so-copiar">Copiar para outra IA</button></div></div></li>
+    <li><div><h3>No chat, aperte Enter</h3><p class="suave">O pedido já chega escrito. Se a caixa vier vazia, cole com Ctrl+V.</p></div></li>
+    <li><div><h3>Copie a resposta e volte para cá</h3><p class="suave">Use o botão de copiar do próprio chat. O programa pega sozinho.</p></div></li>
+  </ol>
+  <p class="recado" id="recado" role="status"></p>
+  <details id="manual"><summary>Colar a resposta à mão</summary><textarea id="resposta" aria-label="Resposta da IA" placeholder="[1] Oi, pessoal..."></textarea><button class="bt" id="bt-enviar">Usar esta resposta</button></details>
+  <div class="acoes"><button class="bt" id="bt-completar">Completar com a Automática</button><button class="bt parar" id="bt-interromper2"><i data-i="x"></i><span>Interromper</span></button><button class="bt quieto" id="bt-cancelar2">Voltar às vozes</button></div>
+</section>
+
+<section id="t-pronto" class="tela" hidden>
+  <svg class="selo" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M10 30l12 12L46 14"/></svg>
+  <h1 tabindex="-1">Dublagem pronta</h1>
+  <p class="suave" id="p-info"></p>
+  <p class="aviso" id="p-aviso" role="status"></p>
+  <div class="acoes"><a class="bt forte grande" id="p-assistir"><i data-i="play"></i>Assistir</a><button class="bt grande" id="p-vozes">Trocar a voz</button><button class="bt grande quieto" id="p-outro">Dublar outro vídeo</button><button class="bt grande quieto" id="p-pasta">Abrir pasta</button></div>
+</section>
+
+<section id="t-erro" class="tela" hidden>
+  <h1 tabindex="-1">A dublagem parou</h1>
+  <p id="er-msg" role="alert"></p>
+  <div class="acoes"><button class="bt forte" id="er-voltar">Voltar e tentar de novo</button><button class="bt" id="er-outro">Dublar outro vídeo</button></div>
+</section>
+
+<details id="detalhes" hidden><summary>Detalhes técnicos</summary><pre id="log"></pre></details>
+</main>
+<dialog id="interrompe" class="suavemente" aria-labelledby="i-titulo" aria-describedby="i-texto">
+  <h2 id="i-titulo">Interromper a dublagem?</h2><p id="i-texto">Tudo que foi feito neste vídeo até agora será apagado. Os vídeos que já estão prontos continuam em “Meus vídeos”.</p>
+  <div class="linha"><button class="bt" id="i-nao" autofocus>Continuar dublando</button><button class="bt perigo" id="i-sim">Interromper e apagar</button></div>
+</dialog>
+<script src="/criar.js"></script>
+</body>
+</html>

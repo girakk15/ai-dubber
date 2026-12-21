@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meus vídeos - AI Dubber</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/icones/favicon.png?v=5">
+<link rel="preload" href="/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estilo.css">
+<script src="/comum.js"></script>
+<style>
+  main { max-width:1280px; }
+  .topo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:32px; } .topo p { margin-top:4px; } .topo .linha { flex-wrap:nowrap; }
+  .busca { position:relative; } .busca input { width:280px; }
+  .item .pe { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:4px; color:var(--suave); font-size:14px; } .item .pe span { padding-top:4px; } .item .pe strong { font-weight:400; white-space:nowrap; }
+  .lixo { display:grid; place-items:center; width:32px; height:32px; margin-right:-6px; padding:0; border:0; border-radius:7px; background:none; color:var(--suave); flex:none; opacity:0; transition:opacity .12s; } .item:hover .lixo, .lixo:focus-visible { opacity:1; } .lixo:hover { background:light-dark(#fbe9e7, #43211f); color:var(--erro); } .lixo .i { width:18px; height:18px; }
+  @media (hover:none) { .lixo { opacity:1; } }
+  .item > input { position:absolute; z-index:1; left:8px; top:8px; width:24px; height:24px; margin:0; } .item:has(> input:checked) .capa { outline:3px solid var(--acao); outline-offset:2px; }
+  #vazio { font-size:18px; } #vazio-ir { margin-top:16px; }
+  .fita { position:fixed; z-index:3; left:50%; bottom:24px; translate:-50%; display:flex; align-items:center; gap:10px; padding:10px 10px 10px 20px; border:1px solid var(--linha); border-radius:14px; background:var(--sobre); box-shadow:var(--sombra); animation:entra .2s var(--sai); } .fita span { margin-right:14px; white-space:nowrap; } .escolhendo main { padding-bottom:120px; }
+  @media (max-width:860px) { .fita { width:calc(100vw - 24px); flex-wrap:wrap; } .busca input { width:180px; } }
+</style>
+</head>
+<body>
+<script>casca("videos")</script>
+<main>
+  <div class="topo"><div><h1>Meus vídeos</h1><p class="suave" id="total" role="status"></p></div>
+    <div class="linha"><div class="busca"><input id="busca" type="search" placeholder="Buscar pelo título" aria-label="Buscar pelo título" hidden></div><button class="bt" id="bt-selecionar" hidden>Selecionar</button></div></div>
+  <div class="grade" id="grade"></div>
+  <p class="suave" id="vazio" hidden></p><a class="bt forte" id="vazio-ir" href="/" hidden>Dublar um vídeo</a>
+</main>
+<div class="fita" id="rodape" hidden><span id="contagem" role="status"></span><button class="bt quieto" id="bt-todos">Selecionar todos</button><button class="bt quieto" id="bt-sair">Cancelar</button><button class="bt perigo" id="bt-apagar">Apagar</button></div>
+<dialog id="confirma" class="suavemente" aria-labelledby="c-titulo" aria-describedby="c-texto">
+  <h2 id="c-titulo"></h2><p id="c-texto"></p><p class="aviso" id="c-erro" role="alert"></p>
+  <div class="linha"><button class="bt" id="c-nao" autofocus>Cancelar</button><button class="bt perigo" id="c-sim">Apagar</button></div>
+</dialog>
+<script>
+let lista = [], escolhendo = false, marcados = new Set(), paraApagar = [];
+const tamanho = b => {
+  const [n, u] = b >= 1073741824 ? [b / 1073741824, "GB"] : b >= 1048576 ? [b / 1048576, "MB"] : [b / 1024, "KB"];
+  return n.toLocaleString("pt-BR", { maximumFractionDigits: n < 100 && u !== "KB" ? 1 : 0 }) + " " + u;
+};
+const soma = l => l.reduce((s, v) => s + v.bytes, 0);
+const quantos = n => n + (n === 1 ? " vídeo" : " vídeos");
+const achados = () => { const q = lisa($("busca").value.trim()); return lista.filter(v => lisa(v.titulo).includes(q)); };
+
+function cartao(v) {
+  const c = document.createElement("article"), m = /^(\d+)-(\d+)-(\d+)/.exec(v.criado || "");
+  c.className = "item";
+  c.innerHTML = '<a><div class="capa"><span></span></div><b></b></a><div class="pe"><span><strong></strong></span></div>';
+  const a = c.querySelector("a"), capa = c.querySelector(".capa");
+  a.href = "/acompanhar.html?d=" + encodeURIComponent(v.pasta);
+  capa.style.backgroundImage = `url(${capaDe(v.id)})`;
+  capa.firstChild.textContent = dur(v.duracao);
+  c.querySelector("b").textContent = v.titulo;
+  // só mostra o idioma quando foge do comum: repetir "Português (Brasil)" em todos não ajuda
+  const outro = v.idioma && v.idioma !== "Português (Brasil)" ? v.idioma : "";
+  c.querySelector("strong").textContent = tamanho(v.bytes);
+  c.querySelector(".pe span").append(["", m ? `${m[3]}/${m[2]}/${m[1]}` : "", outro, v.vozes ? v.vozes.join(" e ") : ""].filter((x, i) => !i || x).join(", "));
+  if (escolhendo) {
+    const s = document.createElement("input");
+    s.type = "checkbox";
+    s.checked = marcados.has(v.pasta);
+    s.setAttribute("aria-label", "Selecionar " + v.titulo);
+    s.onchange = () => { s.checked ? marcados.add(v.pasta) : marcados.delete(v.pasta); contar(); };
+    a.addEventListener("click", ev => { ev.preventDefault(); s.click(); });
+    a.tabIndex = -1;
+    c.prepend(s);
+  } else {
+    a.addEventListener("click", () => { capa.style.viewTransitionName = "capa"; });  // a capa vira a da tela seguinte
+    const l = document.createElement("button");
+    l.className = "lixo";
+    l.append(icone("lixo"));
+    l.title = "Apagar";
+    l.setAttribute("aria-label", "Apagar " + v.titulo);
+    l.onclick = () => perguntar([v]);
+    c.querySelector(".pe").append(l);
+  }
+  return c;
+}
+function desenhar() {
+  const l = achados();
+  $("total").textContent = lista.length ? `${quantos(lista.length)} ocupando ${tamanho(soma(lista))}` : "";
+  $("grade").replaceChildren(...l.map(cartao));
+  $("vazio").hidden = l.length > 0;
+  $("vazio").textContent = lista.length ? "Nenhum vídeo com esse título." : "Os vídeos que você dublar ficam aqui.";
+  $("vazio-ir").hidden = lista.length > 0;
+  $("busca").hidden = lista.length < 6 && !$("busca").value;
+  $("bt-selecionar").hidden = escolhendo || lista.length < 2;
+  $("rodape").hidden = !escolhendo;
+  document.body.classList.toggle("escolhendo", escolhendo);
+  contar();
+}
+const escolhidos = () => lista.filter(v => marcados.has(v.pasta));
+function contar() {
+  const l = escolhidos(), vis = achados();
+  $("contagem").textContent = l.length ? `${quantos(l.length)}, ${tamanho(soma(l))}` : "Marque os vídeos que quer apagar";
+  $("bt-apagar").disabled = !l.length;
+  $("bt-todos").textContent = vis.length && vis.every(v => marcados.has(v.pasta)) ? "Desmarcar todos" : "Selecionar todos";
+}
+function modo(liga) { escolhendo = liga; marcados.clear(); desenhar(); }
+async function carregar() { lista = await (await fetch("/api/lista")).json(); desenhar(); }
+
+// ---- apagar
+function perguntar(l) {
+  paraApagar = l;
+  $("c-titulo").textContent = l.length === 1 ? `Apagar “${l[0].titulo}”?` : `Apagar ${quantos(l.length)}?`;
+  $("c-texto").textContent = `${l.length === 1 ? "A dublagem vai" : "As dublagens vão"} para a Lixeira do Windows (${tamanho(soma(l))}). O espaço só é liberado quando você esvaziar a Lixeira.`;
+  $("c-erro").textContent = "";
+  $("confirma").showModal();
+}
+$("c-nao").onclick = () => $("confirma").close();
+$("c-sim").onclick = async () => {
+  $("c-sim").disabled = true;
+  try {
+    await mandar("apagar", { pastas:paraApagar.map(v => v.pasta) });
+    $("confirma").close();
+    avisarTela(paraApagar.length === 1 ? "Dublagem enviada para a Lixeira." : `${paraApagar.length} dublagens enviadas para a Lixeira.`, { tipo:"bom" });
+    escolhendo = false;
+    marcados.clear();
+  } catch (e) { $("c-erro").textContent = e.message; }
+  $("c-sim").disabled = false;
+  await carregar();  // mesmo com erro, parte pode ter sido apagada
+};
+$("bt-selecionar").onclick = () => modo(true);
+$("bt-sair").onclick = () => modo(false);
+$("bt-apagar").onclick = () => perguntar(escolhidos());
+$("bt-todos").onclick = () => {
+  const vis = achados(), todos = vis.every(v => marcados.has(v.pasta));
+  for (const v of vis) todos ? marcados.delete(v.pasta) : marcados.add(v.pasta);
+  desenhar();
+};
+$("busca").oninput = desenhar;
+$("busca").onkeydown = e => {
+  if (e.key === "Enter") document.querySelector(".item a")?.click();
+  if (e.key === "Escape") { $("busca").value = ""; desenhar(); $("busca").blur(); }
+};
+comando("Buscar pelo título", () => $("busca").focus(), { tecla:"/", ic:"busca", quando:() => !$("busca").hidden });
+comando("Selecionar vídeos", () => modo(true), { tecla:"S", ic:"certo", quando:() => !escolhendo && lista.length > 1 });
+comando("Selecionar ou desmarcar todos", () => $("bt-todos").click(), { tecla:"Ctrl A", ic:"certo", quando:() => escolhendo });
+comando("Apagar os selecionados", () => $("bt-apagar").click(), { tecla:"Delete", ic:"lixo", quando:() => escolhendo && marcados.size > 0 });
+comando("Sair da seleção", () => modo(false), { tecla:"Escape", ic:"x", quando:() => escolhendo });
+carregar();
+acompanhar(e => { if (e.fase === "pronto" && !lista.some(v => v.pasta === e.resultado.player)) carregar(); });
+</script>
+</body>
+</html>

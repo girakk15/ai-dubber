@@ -1,0 +1,29 @@
+CONDICOES DE USO DAS VOZES DO AI DUBBER
+
+As vozes do AI Dubber são geradas pelo modelo Supertonic 3, da Supertone Inc., sob a licença
+BigScience Open RAIL-M. Ela obriga quem usa o programa a aceitar as restrições abaixo.
+O texto original, em inglês, acompanha o programa (LICENCA-SUPERTONIC.txt) e prevalece.
+
+Ao instalar ou usar o AI Dubber, você concorda em NÃO usar o modelo nem as vozes:
+
+a) de forma que viole qualquer lei ou regulamento;
+b) para explorar, prejudicar ou tentar explorar ou prejudicar menores;
+c) para gerar ou espalhar informação comprovadamente falsa com o fim de prejudicar alguém;
+d) para gerar ou espalhar dados pessoais que possam ser usados para prejudicar alguém;
+e) para gerar ou espalhar conteúdo sem avisar, de forma clara, que ele foi gerado por máquina;
+f) para difamar, depreciar ou assediar alguém;
+g) para se passar por outra pessoa sem o consentimento dela;
+h) para decisões totalmente automáticas que afetem direitos de alguém ou criem obrigações;
+i) para discriminar ou prejudicar pessoas ou grupos por comportamento social ou por
+   características pessoais, conhecidas ou previstas;
+j) para explorar vulnerabilidades de um grupo (idade, condição social, física ou mental) de
+   modo que cause ou possa causar dano físico ou psicológico;
+k) para discriminar pessoas ou grupos por características protegidas por lei;
+l) para dar aconselhamento médico ou interpretar resultados médicos;
+m) para gerar ou espalhar informação destinada à administração da justiça, à aplicação da
+   lei ou a processos de imigração ou asilo.
+
+Se você publicar um áudio feito com o AI Dubber, informe que a voz foi gerada por inteligência
+artificial e repasse estas mesmas restrições a quem receber o modelo.
+
+Você é responsável por ter autorização para dublar e publicar conteúdo de outras pessoas.
