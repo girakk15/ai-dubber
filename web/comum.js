@@ -42,14 +42,89 @@ function casca(pagina) {
   const bt = (nome, ic, f) => { const b = el("button", { type:"button", onclick:f }, icone(ic), el("span", {}, nome)); b.setAttribute("aria-label", nome); return b; };
   const obra = el("a", { className:"obra", id:"obra", href:"/", hidden:true }, el("span", { id:"obra-t" }), el("i"));
   const barra = el("header", { className:"barra" }, el("a", { className:"marca", href:"/", title:"Nova dublagem" }, el("i"), "AI Dubber"), nav,
-    el("div", { className:"pe" }, obra, bt("Buscar", "busca", () => abrirPaleta()), el("button", { id:"bt-tema", type:"button", className:"so", onclick:trocarTema })));
+    el("div", { className:"pe" }, obra, bt("Buscar", "busca", () => abrirPaleta()), el("button", { id:"bt-conta", type:"button", onclick:abrirConta }, el("span", {}, "Entrar")), el("button", { id:"bt-tema", type:"button", className:"so", onclick:trocarTema })));
   barra.querySelector(".pe button span").className = "rotulo";
   document.body.append(barra);
+  verConta();
   pintar();
   ondular();
   for (const i of document.querySelectorAll("[data-i]")) i.replaceWith(icone(i.dataset.i));
 }
 addEventListener("DOMContentLoaded", () => { for (const i of document.querySelectorAll("[data-i]")) i.replaceWith(icone(i.dataset.i)); });
+
+// ---- conta: entra com um código mandado por e-mail
+let conta = { email:null };
+function pintarConta() { const b = $("bt-conta"); b.firstChild.textContent = conta.email ? "Conta" : "Entrar"; b.title = conta.email || ""; }
+async function verConta() { try { conta = await (await fetch("/api/conta")).json(); pintarConta(); } catch (e) {} }
+async function abrirConta(assinar = false) {
+  if (document.querySelector("dialog[open]")) return;
+  await verConta();
+  const d = el("dialog", { id:"conta", className:"suavemente" });
+  d.setAttribute("aria-labelledby", "c-titulo");
+  d.onclose = () => d.remove();
+  const erro = el("p", { className:"aviso" }), titulo = t => el("h2", { id:"c-titulo" }, t);
+  erro.setAttribute("role", "alert");
+  const mudou = () => { pintarConta(); dispatchEvent(new Event("conta")); };
+  const fechar = () => el("button", { type:"button", className:"bt", textContent:"Fechar", onclick:() => d.close() });
+  // um campo e um botão; enquanto o servidor responde, o botão não aceita outro clique
+  const passo = (nome, texto, rotulo, campo, botao, enviar, outro) => {
+    const vai = el("button", { className:"bt forte", textContent:botao }), f = el("form", {}, titulo(nome), el("p", {}, texto), el("label", { htmlFor:campo.id }, rotulo), campo, erro, el("div", { className:"linha" }, outro, vai));
+    f.onsubmit = async ev => { ev.preventDefault(); erro.textContent = ""; vai.disabled = true; try { await enviar(); } catch (e) { erro.textContent = e.message; campo.focus(); } vai.disabled = false; };
+    erro.textContent = "";
+    d.replaceChildren(f);
+    campo.focus();
+  };
+  const pedir = (antes = "") => {
+    const c = el("input", { id:"c-email", type:"email", autocomplete:"email", required:true, value:antes });
+    passo("Entrar", assinar ? "Para assinar, entre com o seu e-mail. Mandamos um código para ele, sem senha." : "Mandamos um código para o seu e-mail. Não precisa de senha.", "Seu e-mail", c, "Mandar código", async () => { await mandar("codigo", { email:c.value }); digitar(c.value.trim()); }, fechar());
+  };
+  const digitar = email => {
+    const c = el("input", { id:"c-codigo", type:"text", inputMode:"numeric", autocomplete:"one-time-code", required:true, maxLength:14 });
+    passo("Digite o código", `Mandamos para ${email}. Se não chegar, olhe também no spam.`, "Código", c, "Entrar", async () => { conta = await mandar("entrar", { email, codigo:c.value }); mudou(); avisarTela("Pronto, você entrou."); if (assinar && !conta.assinante) planos(); else d.close(); },
+      el("button", { type:"button", className:"bt", textContent:"Voltar", onclick:() => pedir(email) }));
+  };
+  const bt = (t, f, forte = "") => el("button", { type:"button", className:"bt " + forte, textContent:t, onclick:f });
+  const fazer = f => async ev => { const b = ev.currentTarget; erro.textContent = ""; b.disabled = true; try { await f(); } catch (e) { erro.textContent = e.message; } b.disabled = false; };
+  const sair = () => bt("Sair da conta", fazer(async () => { await mandar("sair"); conta = { email:null }; mudou(); d.close(); }), "quieto");
+  const planos = () => {
+    const plano = (id, nome, preco, nota, marcado) => el("label", { className:"plano" }, el("input", { type:"radio", name:"plano", value:id, checked:marcado }), el("span", {}, el("b", {}, nome), ...(marcado ? [el("em", {}, "Mais barato")] : []), el("small", {}, nota)), el("strong", {}, preco));
+    const c = el("input", { id:"c-pagador", type:"email", autocomplete:"email", required:true, value:conta.email }), vai = el("button", { className:"bt forte", textContent:"Ir para o pagamento" });
+    const f = el("form", {}, titulo(conta.assinante ? "Assinar de novo" : "Assine o AI Dubber"), el("p", {}, "Vídeos sem limite e todas as vozes."),
+      plano("anual", "Anual", "R$ 20", "Menos de R$ 1,70 por mês", true), plano("mensal", "Mensal", "R$ 2", "Cobrado todo mês", false),
+      el("label", { htmlFor:"c-pagador" }, "E-mail da sua conta no Mercado Pago"), c, el("p", { className:"nota" }, "Tem de ser o mesmo de lá, senão o pagamento é recusado. A assinatura renova sozinha, e você cancela aqui quando quiser."),
+      erro, el("p", { className:"nota" }, "A assinatura é paga pelo Mercado Pago e segue a ", el("a", { href:"https://github.com/girakk15/ai-dubber/blob/main/PRIVACIDADE.md", target:"_blank", textContent:"política de privacidade" }), "."),
+      el("div", { className:"linha" }, bt("Voltar", resumo), vai));
+    f.onsubmit = async ev => { ev.preventDefault(); erro.textContent = ""; vai.disabled = true; try { await mandar("assinar", { plano:f.elements.plano.value, email:c.value }); esperar(); } catch (e) { erro.textContent = e.message; } vai.disabled = false; };
+    erro.textContent = "";
+    d.replaceChildren(f);
+  };
+  // a janela fica perguntando enquanto a pessoa paga no navegador
+  const esperar = () => {
+    const antes = conta.renova;
+    d.replaceChildren(titulo("Termine no navegador"), el("p", {}, "A página do Mercado Pago foi aberta. Quando o pagamento for confirmado, esta janela muda sozinha."), erro, el("div", { className:"linha" }, bt("Voltar", planos), fechar()));
+    const fim = Date.now() + 15 * 60000, meu = d.firstChild;
+    const ver = async () => {
+      if (!d.open || d.firstChild !== meu || Date.now() > fim) return;
+      try { conta = await mandar("conferir"); } catch (e) {}
+      if (!d.open || d.firstChild !== meu) return;
+      if (conta.assinante && conta.renova && !antes) { mudou(); resumo(); return avisarTela("Pagamento confirmado. Obrigado por assinar!"); }
+      setTimeout(ver, 6000);
+    };
+    setTimeout(ver, 6000);
+  };
+  const cancelar = () => d.replaceChildren(titulo("Cancelar a assinatura?"), el("p", {}, "Ela deixa de renovar. O que você já pagou continua valendo até o fim do período."), erro,
+    el("div", { className:"linha" }, bt("Manter", resumo), bt("Cancelar assinatura", fazer(async () => { conta = await mandar("desassinar"); mudou(); resumo(); }), "perigo")));
+  const resumo = () => {
+    erro.textContent = "";
+    const dia = conta.ate ? new Date(conta.ate * 1000).toLocaleDateString("pt-BR") : "";
+    d.replaceChildren(titulo("Sua conta"), el("p", {}, conta.email), el("p", {}, conta.assinante ? `Assinatura ${conta.plano}, ${conta.renova ? "renova em" : "cancelada. Vale até"} ${dia}.` : "Plano grátis."), erro,
+      el("div", { className:"linha" }, sair(), ...(conta.assinante && conta.renova ? [bt("Cancelar assinatura", cancelar)] : []), fechar(), ...(conta.assinante && conta.renova ? [] : [bt("Assinar", planos, "forte")])));
+  };
+  if (!conta.email) pedir(); else if (assinar && !(conta.assinante && conta.renova)) planos(); else resumo();
+  document.body.append(d);
+  d.showModal();
+  d.querySelector("input")?.focus();
+}
 
 // ---- fundo: duas fitas de seda, feitas de fios, que se torcem devagar como uma voz e mudam de cor (estilo.css) e de forma com o que o programa está fazendo.
 // Para sozinho quando a janela não está em uso, para não gastar o dispositivo; só segue, mais devagar, se houver trabalho ou voz tocando

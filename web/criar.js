@@ -63,11 +63,11 @@ function desenharElenco() {
   const p = est.pessoas[0], escolhida = daVez();
   $("b-voz").textContent = escolhida.nome;
   $("pessoas-lista").replaceChildren(...vozes.pessoas[p.id].map((x, i) => {
-    const r = el("input", { type:"radio", name:"voz", checked: x.id === escolhida.id });
+    const r = el("input", { type:"radio", name:"voz", checked: x.id === escolhida.id, disabled: !!x.trancada });
     r.onchange = () => { elenco[p.id] = x.id; $("b-voz").textContent = x.nome; if (tocando) ouvir(x.id); };  // ouvindo uma, trocar já toca a outra: dá para comparar
     r.onkeydown = e => { if (e.key === " " && r.checked && !e.ctrlKey) { e.preventDefault(); ouvir(x.id); } };
     const motivo = x.motivo ? ". " + x.motivo[0].toUpperCase() + x.motivo.slice(1) : "";
-    return el("li", {}, el("label", {}, r, el("span", {}, el("b", {}, x.nome), ...(i || !p.tom ? [] : [el("em", {}, "Mais indicada")])), el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo), estrelas(x.estrelas)), botaoOuvir(x));
+    return el("li", { className: x.trancada ? "trancada" : "" }, el("label", {}, r, el("span", {}, el("b", {}, x.nome), ...(x.trancada ? [el("em", {}, "Só para assinantes")] : i || !p.tom || limitado ? [] : [el("em", {}, "Mais indicada")])), el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo), estrelas(x.estrelas)), botaoOuvir(x));
   }));
 }
 
@@ -175,7 +175,7 @@ function mostrarElenco(e) {
   chaveElenco = chave;
   $("destino2").value = e.idioma;
   $("e-aviso").textContent = e.aviso || "";
-  $("e-ordem").hidden = !e.pessoas[0].tom;
+  $("e-ordem").hidden = !e.pessoas[0].tom || limitado;
   carregarVozes(e.idioma);
 }
 let chaveTira = "";
@@ -324,7 +324,20 @@ addEventListener("paste", e => {
   const t = e.clipboardData.getData("text").trim();
   if (idDoLink(t)) { e.preventDefault(); usarLink(t); }
 });
+let limitado = false;
+async function verPlano() {
+  try {
+    const p = await (await fetch("/api/plano")).json(), resta = p.por_dia - p.usados;
+    limitado = p.limitado;
+    $("plano").hidden = !limitado;
+    $("escolha").disabled = limitado;  // com uma voz só, não há o que escolher antes
+    $("plano-t").textContent = `Plano grátis: ${resta ? `${resta === 1 ? "resta 1 vídeo" : `restam ${resta} vídeos`} hoje, de até ${p.minutos} minutos` : "você já usou os vídeos de hoje"}.`;
+  } catch (e) {}
+}
+addEventListener("conta", verPlano);
+$("plano-assinar").onclick = () => abrirConta(true);
 async function recentes() {
+  verPlano();
   try { dublados = await (await fetch("/api/lista")).json(); } catch (e) { return; }
   $("recentes").hidden = !dublados.length;
   $("primeiros").hidden = dublados.length > 0;
@@ -357,6 +370,7 @@ window.teclasExtras = () => est.fase === "inicio" ? [["Colar o link, em qualquer
   for (const [k, v] of Object.entries(idiomas)) {
     if (!niveis.sem_voz.includes(k)) for (const i of ["destino", "destino2"]) $(i).append(new Option(v, k));
   }
+  await verPlano();
   lembrar();
   notaNivel();
   const url = new URLSearchParams(location.search), link = idDoLink("?v=" + url.get("link"));

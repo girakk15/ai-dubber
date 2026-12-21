@@ -98,6 +98,7 @@ def _aberto():
 
 def main():
     import atualizador
+    import conta
     import servidor
     import silencio
     marca = _aberto()  # noqa: F841 - guardada enquanto o programa roda
@@ -106,6 +107,7 @@ def main():
         return abrir_janela(f"http://127.0.0.1:{porta}/")
     porta = servidor.iniciar()
     atualizador.ao_abrir()
+    conta.ao_abrir()
     silencio.devolver_pendente()
     if not porta:
         raise SystemExit("Nenhuma porta livre para abrir o programa.")

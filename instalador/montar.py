@@ -28,9 +28,9 @@ PYTHON = ("https://www.python.org/ftp/python/3.14.7/python-3.14.7-embed-amd64.zi
           "d297e5ff019966817ad8502465176139f2d3d840fa4ed84b13bed399a6ab1f15")
 INNO = ("https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe",
         "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732")
-PROGRAMA = ["app.py", "area.py", "atualizador.py", "janela.py", "legenda.py", "lugares.py", "midia.py", "midia.ps1", "motor.py", "quem.py",
+PROGRAMA = ["app.py", "area.py", "atualizador.py", "conta.py", "janela.py", "legenda.py", "lugares.py", "midia.py", "midia.ps1", "motor.py", "plano.py", "quem.py",
             "recursos.py", "servidor.py", "silencio.py", "texto.py", "tradutor.py", "transcricao.py", "voz_local.py", "vozes.py",
-            "nomes.txt", "LICENSE.md", "CONDICOES-DE-USO.txt", "LICENCAS-VOZES.txt", "LICENCA-SUPERTONIC.txt", "LICENCA-FONTE-JAKARTA.txt",
+            "nomes.txt", "LICENSE.md", "PRIVACIDADE.md", "CONDICOES-DE-USO.txt", "LICENCAS-VOZES.txt", "LICENCA-SUPERTONIC.txt", "LICENCA-FONTE-JAKARTA.txt",
             "web", "extensao", "amostras", "ffmpeg"]
 
 

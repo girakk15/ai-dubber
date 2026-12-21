@@ -26,3 +26,10 @@ instalador/_indice/
 /testar-site.bat
 .env
 .env.*
+
+# uso do plano grátis neste computador
+/uso.json
+
+# conta de quem usa
+/conta.dat
+*.dat.parte

@@ -69,7 +69,7 @@ input[type=range], input[type=checkbox], input[type=radio] { accent-color:var(--
 .linha { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .campo { display:grid; gap:6px; align-content:start; min-width:0; }
 .campo > label { font-size:14px; font-weight:600; }
-input[type=text], input[type=search], textarea { width:100%; border:1px solid var(--borda); border-radius:12px; background:var(--folha); }
+input[type=text], input[type=search], input[type=email], textarea { width:100%; border:1px solid var(--borda); border-radius:12px; background:var(--folha); }
 input[type=search] { height:40px; padding:0 12px; }
 textarea { display:block; min-height:150px; padding:12px 14px; resize:vertical; }
 select { appearance:none; width:100%; height:42px; padding:0 34px 0 14px; border:1px solid var(--borda); border-radius:12px; background:var(--folha); text-overflow:ellipsis; transition:border-color .12s; }
@@ -104,6 +104,10 @@ details[open] > summary::before { transform:rotate(45deg); }
 dialog { border:1px solid var(--linha); border-radius:14px; background:var(--sobre); color:var(--tinta); box-shadow:var(--sombra); padding:24px; width:min(460px, calc(100vw - 32px)); }
 dialog::backdrop { background:light-dark(rgba(15,23,42,.35), rgba(0,0,0,.6)); }
 dialog.suavemente[open] { animation:surge .18s var(--sai); } @keyframes surge { from { opacity:0; transform:scale(.97); } }
+#conta label { display:block; margin:18px 0 6px; font-weight:600; } #conta input { height:48px; padding:0 14px; } #conta .aviso:empty { display:none; }
+#conta .plano { display:flex; gap:12px; align-items:center; margin:12px 0 0; padding:14px 16px; border:1px solid var(--borda); border-radius:12px; cursor:pointer; font-weight:400; } #conta .plano:has(:checked) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao); }
+#conta .plano input { width:18px; height:18px; flex:none; } #conta .plano span { flex:1; } #conta .plano small { display:block; color:var(--suave); } #conta .plano strong { font-size:18px; white-space:nowrap; }
+#conta .plano em { margin-left:8px; padding:1px 8px; border-radius:6px; background:var(--voz); color:var(--na-voz); font-size:13px; font-style:normal; font-weight:500; } #conta .nota { font-size:14px; }
 dialog p { margin-top:10px; color:var(--suave); } dialog .linha { justify-content:flex-end; margin-top:24px; } dialog h2 { overflow-wrap:anywhere; }
 #paleta { margin-top:14vh; width:min(600px, calc(100vw - 32px)); padding:0; overflow:hidden; }
 #paleta > div:first-child { display:flex; align-items:center; gap:12px; padding:0 18px; border-bottom:1px solid var(--linha); color:var(--suave); }

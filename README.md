@@ -24,7 +24,12 @@ Não deixe o volume do YouTube no zero: sem som, o Windows não enxerga o vídeo
 
 ## Privacidade
 
-As vozes são geradas no seu computador, e a tradução automática também acontece nele. O texto só vai para uma IA na internet se você escolher essa opção.
+As vozes são geradas no seu computador, e a tradução automática também acontece nele. O texto só vai para uma IA na internet se você escolher essa opção. A conta, usada só para assinar, guarda o seu e-mail e a assinatura. Veja a [política de privacidade](PRIVACIDADE.md).
+
+## Planos
+
+- **Grátis:** até 3 vídeos por dia, de até 10 minutos, com uma voz.
+- **Assinatura:** vídeos sem limite e todas as vozes, por R$ 2 por mês ou R$ 20 por ano, pelo Mercado Pago. Assine em **Conta**, dentro do programa.
 
 ## Licença
 

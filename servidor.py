@@ -14,10 +14,12 @@ from pathlib import Path
 
 import area
 import atualizador
+import conta
 import janela
 import lugares
 import midia
 import motor
+import plano
 import quem
 import silencio
 import texto as tx
@@ -110,6 +112,7 @@ class Sessao:
         link = str(d.get("entrada") or "").strip()
         if not transcricao.id_do_link(link):
             raise ValueError("Cole o link do vídeo no YouTube.")
+        plano.conferir(transcricao.id_do_link(link))
         destino = self._destino(d.get("destino"))
         self.proj = None
         self.estado = self._vazio()
@@ -121,8 +124,9 @@ class Sessao:
                 self.mudar(video={k: p.get(k) for k in ("id", "titulo", "canal", "duracao", "categoria")})
             proj = transcricao.preparar(link, destino, rel, mostrar)
             rel.checar()
+            plano.conferir(proj["id"], proj["duracao"])
             self.proj = proj
-            sabe = bool(proj["pessoas"][0]["tom"])
+            sabe = bool(proj["pessoas"][0]["tom"]) or plano.limitado()  # com uma voz só, não há o que perguntar
             if not sabe:
                 proj["aviso"] = "Não deu para saber se quem fala é homem ou mulher. Escolha uma voz: o AI Dubber lembra para este canal."
             self.mudar(fase="elenco", aviso=proj.get("aviso"), pessoas=proj["pessoas"], faixa=self._faixa(proj["falas"]), origem=proj["origem"],
@@ -149,17 +153,26 @@ class Sessao:
     def vozes(self, idioma):
         idioma = self._destino(idioma)
         p = self.proj or {"pessoas": [{"id": 0, "hz": None, "parte": 1}], "categoria": None}
+        if plano.limitado():
+            listas = {str(q["id"]): sorted((dict(v, trancada=v["id"] != plano.VOZ) for v in vz.recomendar(idioma, q, p["categoria"])),
+                                           key=lambda v: v["trancada"]) for q in p["pessoas"]}
+            return {"pessoas": listas, "elenco": {k: plano.VOZ for k in listas}}
         return {"pessoas": {str(q["id"]): vz.recomendar(idioma, q, p["categoria"]) for q in p["pessoas"]},
                 "elenco": {str(k): v for k, v in vz.escolher_elenco(idioma, p["pessoas"], p["categoria"]).items()}}
 
     def dublar(self, d):
         if not self.proj or self.trabalhando() or self.estado["fase"] == "traducao":
             raise ValueError("Prepare um vídeo primeiro.")
+        plano.conferir(self.proj["id"], self.proj["duracao"])
         idioma = self._destino(d.get("idioma"))
         nivel = vl.escolher_nivel(d.get("qualidade"))
         validas = {v["id"]: v["genero"] for v in vz.catalogo(idioma)}
         elenco = vz.escolher_elenco(idioma, self.proj["pessoas"], self.proj["categoria"])
-        for k, v in (d.get("elenco") or {}).items():
+        if plano.limitado():
+            if any(v != plano.VOZ for v in (d.get("elenco") or {}).values()):
+                raise ValueError("Essa voz é só para assinantes.")
+            elenco = {k: plano.VOZ for k in elenco}
+        for k, v in ({} if plano.limitado() else d.get("elenco") or {}).items():
             if str(k).isdigit() and int(k) in elenco and v in validas:
                 elenco[int(k)] = v
                 self.proj["pessoas"][int(k)]["tom"] = validas[v]  # escolha da pessoa: vale mais que a pista
@@ -172,6 +185,7 @@ class Sessao:
 
         def f(rel):
             res = motor.dublar(proj, op, rel, self._pedir_traducao)
+            plano.contar(proj["id"])
             self.mudar(fase="pronto", resultado=res)
         self._rodar(f)
 
@@ -368,6 +382,29 @@ class Sessao:
         atualizador.instalar_nova()
         threading.Timer(1, os._exit, (0,)).start()  # dá tempo de responder à tela
 
+    # ---- conta
+    def codigo(self, d):
+        conta.pedir_codigo(d.get("email"))
+
+    def entrar(self, d):
+        conta.entrar(d.get("email"), d.get("codigo"))
+        return conta.situacao()
+
+    def sair(self, d):
+        conta.sair()
+
+    def assinar(self, d):
+        """Abre a página do Mercado Pago no navegador da pessoa. O cartão nunca passa por aqui."""
+        janela.abrir(conta.assinar(d.get("plano"), d.get("email")))
+
+    def conferir(self, d):
+        conta.conferir()
+        return conta.situacao()
+
+    def desassinar(self, d):
+        conta.cancelar()
+        return conta.situacao()
+
     def aba(self, d):
         """A extensão conta o que a aba do vídeo está fazendo."""
         try:
@@ -378,7 +415,7 @@ class Sessao:
 
 SESSAO = Sessao()
 PORTA = 0  # preenchida ao iniciar
-COMANDOS = {"preparar", "dublar", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "som", "janela", "falas", "atualizar"}
+COMANDOS = {"preparar", "dublar", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar"}
 EXTENSOES = {"brave.exe": "brave://extensions", "msedge.exe": "edge://extensions", "chrome.exe": "chrome://extensions",
              "opera.exe": "opera://extensions", "vivaldi.exe": "vivaldi://extensions"}
 CHATS = {"gpt": "https://chatgpt.com/?q=", "claude": "https://claude.ai/new?q="}
@@ -499,6 +536,10 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json({"titulo": titulo, "canal": canal})
             if caminho == "/api/atualizacao":
                 return self._json(atualizador.situacao())
+            if caminho == "/api/conta":
+                return self._json(conta.situacao())
+            if caminho == "/api/plano":
+                return self._json(plano.situacao())
             if caminho == "/api/idiomas":
                 return self._json(tx.IDIOMAS)
             if caminho == "/api/qualidades":

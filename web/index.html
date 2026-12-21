@@ -17,6 +17,7 @@
   .colar:has(#entrada:focus) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao), var(--sombra-leve); }
   .colar .entra { display:flex; gap:8px; } .colar input { flex:1; min-width:0; height:52px; border:0; outline:0; background:none; padding:0 16px; font-size:18px; text-overflow:ellipsis; } .colar .entra .bt { min-height:52px; }
   .de-onde { flex:none; display:flex; align-items:center; gap:12px; padding-left:12px; cursor:text; } .de-onde .yt { width:31px; height:22px; } .de-onde .elo { width:20px; height:20px; color:var(--suave); } .colar .de-onde + input { padding-left:4px; }
+  #plano { margin-top:12px; text-align:center; } #plano .link { border:0; padding:0; background:none; color:var(--tinta); font-weight:600; text-decoration:underline; text-underline-offset:3px; } .vozes li.trancada label { opacity:.6; cursor:not-allowed; }
   #form > .aviso { margin-top:10px; } .aviso.calmo { color:var(--tinta); }
   #previa { margin-top:8px; padding:16px 12px 12px; border-top:1px solid var(--linha); animation:abre .24s var(--sai); }
   @keyframes abre { from { opacity:0; transform:translateY(-6px); } }
@@ -79,6 +80,7 @@
     <div class="colar"><div class="entra"><label class="de-onde" for="entrada"><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5.5" fill="#f03"/><path d="M11.2 5.7v8.600L18.500 10z" fill="#fff"/></svg><svg class="elo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.540.54l3-3a5 5 0 0 0-7.070-7.070l-1.720 1.710"/><path d="M14 11a5 5 0 0 0-7.540-.54l-3 3a5 5 0 0 0 7.070 7.070l1.710-1.710"/></svg></label><input id="entrada" type="text" placeholder="Cole o link do YouTube" autocomplete="off" spellcheck="false" aria-describedby="aviso"><button class="bt forte grande" id="bt-iniciar">Dublar</button></div>
       <div class="video" id="previa" hidden><img id="pr-img" alt=""><div><h2 id="pr-titulo"></h2><p class="nota" id="pr-info" role="status"></p></div><a class="bt" id="pr-ver" hidden>Assistir</a></div></div>
     <p class="aviso" id="aviso" role="alert"></p>
+    <p class="nota" id="plano" hidden><span id="plano-t" role="status"></span> <button type="button" class="link" id="plano-assinar">Assinar</button></p>
     <details id="mais"><summary><span id="resumo">Opções</span></summary>
       <div class="linhas cartao">
         <div><div><label for="destino">Dublar para</label></div><span class="caixa"><select id="destino"></select></span></div>
