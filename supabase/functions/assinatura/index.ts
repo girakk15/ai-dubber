@@ -17,10 +17,12 @@ const MESTRE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.
 class Recusa extends Error {
   codigo: number;
   motivo: string;
-  constructor(codigo: number, motivo: string) {
+  http: number;
+  constructor(codigo: number, motivo: string, http = 0) {
     super(motivo);
     this.codigo = codigo;
     this.motivo = motivo;
+    this.http = http;
   }
 }
 const responder = (d: unknown, codigo = 200) => new Response(JSON.stringify(d), { status: codigo, headers: { "Content-Type": "application/json" } });
@@ -44,7 +46,7 @@ async function mp(caminho: string, method = "GET", corpo?: unknown) {
   const texto = await r.text();
   if (!r.ok) {
     console.error(`mercado pago ${method} ${caminho.split("?")[0]}: ${r.status} ${texto.slice(0, 300)}`);
-    throw new Recusa(502, "mercado_pago");
+    throw new Recusa(502, "mercado_pago", r.status);
   }
   return JSON.parse(texto);
 }
@@ -85,7 +87,16 @@ async function conferir(usuario: string) {
   const pedidos = await banco(`pedidos?usuario=eq.${usuario}&order=criado.desc&limit=30`);
   for (const p of pedidos) {
     if (p.situacao === "cancelled" && !(p.ate && Date.parse(p.ate) > agora)) continue;
-    const a = await mp(`/preapproval/${encodeURIComponent(p.id)}`);
+    let a;
+    try {
+      a = await mp(`/preapproval/${encodeURIComponent(p.id)}`);
+    } catch (ex) {
+      // não existe para este token (por exemplo, feita no teste, com outra conta): não vale nada
+      if (!(ex instanceof Recusa && ex.http === 404)) throw ex;
+      Object.assign(p, { situacao: "cancelled", ate: null });
+      await banco(`pedidos?id=eq.${encodeURIComponent(p.id)}`, "PATCH", { situacao: "cancelled", ate: null });
+      continue;
+    }
     if (a.external_reference !== usuario) throw new Error("assinatura de outra pessoa");
     const autorizado = p.autorizado ?? (a.status === "authorized" ? new Date(agora).toISOString() : null);
     let ate = a.status === "pending" ? 0 : await pagoAte(p.id, PLANOS[p.plano].meses);
@@ -112,7 +123,7 @@ async function assinar(usuario: string, d: any) {
   if (a.pedidos.filter((p: any) => Date.parse(p.criado) > agora - DIA).length >= POR_DIA) throw new Recusa(429, "muitos");
   // um link antigo que ficou aberto não pode virar uma segunda assinatura
   for (const p of a.pedidos.filter((p: any) => p.situacao === "pending")) {
-    await mp(`/preapproval/${encodeURIComponent(p.id)}`, "PUT", { status: "cancelled" });
+    await mp(`/preapproval/${encodeURIComponent(p.id)}`, "PUT", { status: "cancelled" }).catch((ex) => { if (!(ex instanceof Recusa && ex.http === 404)) throw ex; });
     await banco(`pedidos?id=eq.${encodeURIComponent(p.id)}`, "PATCH", { situacao: "cancelled" });
   }
   const recorrente: Record<string, unknown> = { frequency: plano.meses, frequency_type: "months", transaction_amount: plano.valor, currency_id: "BRL" };
@@ -129,7 +140,7 @@ async function assinar(usuario: string, d: any) {
 
 async function cancelar(usuario: string) {
   const pedidos = await banco(`pedidos?usuario=eq.${usuario}&situacao=in.(pending,authorized,paused)`);
-  for (const p of pedidos) await mp(`/preapproval/${encodeURIComponent(p.id)}`, "PUT", { status: "cancelled" });
+  for (const p of pedidos) await mp(`/preapproval/${encodeURIComponent(p.id)}`, "PUT", { status: "cancelled" }).catch((ex) => { if (!(ex instanceof Recusa && ex.http === 404)) throw ex; });
   return await conferir(usuario);
 }
 
