@@ -46,6 +46,7 @@ As vozes são geradas no seu computador, e a tradução automática também acon
 | `licencas/` | Condições de uso das vozes e licenças de terceiros |
 | `instalador/` | O que monta o instalador e o pacote da Microsoft Store |
 | `supabase/` | Banco de dados e função de assinatura |
+| `docs/` | O site, publicado pelo GitHub Pages |
 
 ## Licença
 

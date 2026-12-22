@@ -22,7 +22,6 @@ instalador/_indice/
 /LEIA-ME.txt
 /instalador/loja/FICHA-DA-LOJA.txt
 /instalador/loja/identidade.json
-/site/
 /testar-site.bat
 .env
 .env.*
