@@ -29,11 +29,20 @@ if os.name == "nt":
     _u.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, ctypes.c_size_t, ctypes.c_ssize_t, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
 
 
-def navegador():
-    """Nome do programa que abre links neste PC, como brave.exe."""
+def caminho_do_navegador():
+    """Caminho completo do programa que abre links neste PC."""
     b, n = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
     erro = ctypes.WinDLL("shlwapi").AssocQueryStringW(0, 2, "https", "open", b, ctypes.byref(n))  # 2 = executável
-    return "" if erro else os.path.basename(b.value).lower()
+    return "" if erro else b.value
+
+
+def navegador():
+    """Nome do programa que abre links neste PC, como brave.exe."""
+    c = caminho_do_navegador()
+    nome = os.path.basename(c).lower()
+    if nome == "launcher.exe" and "opera" in c.lower():  # o Opera se registra pelo lançador, mas a janela é do opera.exe
+        return "opera.exe"
+    return nome
 
 
 def instalados():

@@ -157,7 +157,7 @@ def main():
     python()
     licencas()
     # testa com o próprio Python do pacote antes de fechar o instalador
-    subprocess.run([str(PACOTE / "python" / "python.exe"), "-B", "-c", "import servidor, onnxruntime, sherpa_onnx, ctranslate2, sentencepiece, yt_dlp"], check=True)
+    subprocess.run([str(PACOTE / "python" / "python.exe"), "-B", "-c", "import servidor, onnxruntime, sherpa_onnx, ctranslate2, sentencepiece, yt_dlp, espeakng_loader"], check=True)
     if loja:
         return pacote_da_loja()
     subprocess.run([str(inno()), "/Qp", f"/DVersao={lugares.VERSAO}", str(AQUI / "dublae.iss")], check=True)

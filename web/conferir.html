@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferindo a extensão - AI Dubber</title>
+<link rel="icon" type="image/png" href="/icones/favicon.png?v=5">
+<link rel="stylesheet" href="/estilo.css">
+<style>
+  /* aberta no navegador da pessoa, não na janela do programa: só diz se a extensão respondeu */
+  main { max-width:560px; padding-top:clamp(var(--e32), 20vh, 200px); text-align:center; }
+  h1 { font-size:var(--f24); } p { margin-top:var(--e12); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo" role="status">Conferindo a extensão…</h1>
+  <p class="suave" id="texto"></p>
+</main>
+<script>
+// a extensão marca a página quando responde ao programa
+const pronto = () => document.documentElement.dataset.extensao === "ok";
+const fim = (t, x) => { document.getElementById("titulo").textContent = t; document.getElementById("texto").textContent = x; };
+const olhar = setInterval(() => { if (pronto()) { clearInterval(olhar); fim("Extensão conectada", "Pode fechar esta aba e voltar ao AI Dubber."); } }, 200);
+setTimeout(() => {
+  if (pronto()) return;
+  clearInterval(olhar);
+  fim("A extensão não respondeu", "Confira se ela está ligada na página de extensões deste navegador. Se você acabou de adicionar ou atualizar o AI Dubber, clique em Recarregar nela e depois em “Conferir” no programa de novo.");
+}, 4000);
+</script>
+</body>
+</html>

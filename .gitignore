@@ -16,6 +16,7 @@ instalador/_indice/
 # da pessoa que usa
 /dublados/
 /canais.json
+/extensao.json
 
 # só neste computador
 /backup_*/
@@ -29,6 +30,7 @@ instalador/_indice/
 # uso do plano grátis neste computador
 /uso.json
 /teste.json
+/estatisticas.json
 
 # conta de quem usa
 /conta.dat

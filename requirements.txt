@@ -4,3 +4,4 @@ sherpa-onnx
 ctranslate2
 sentencepiece
 numpy
+espeakng-loader

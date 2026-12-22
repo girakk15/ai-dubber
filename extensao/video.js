@@ -1,4 +1,5 @@
-// Só lê o player da aba aberta pelo Dublador: não baixa, não altera e não controla o vídeo.
+// Lê o player da aba aberta pelo AI Dubber e, quando a pessoa clica no roteiro do programa, leva o vídeo àquele ponto.
+// Não baixa nem altera o vídeo, e não mexe em nenhuma outra aba.
 (async () => {
   const pedir = m => chrome.runtime.sendMessage(m).catch(() => ({ minha:false }));
   const marca = /^#dublador=(\d+)$/.exec(location.hash);
@@ -15,6 +16,7 @@
                      pausado:v.paused || v.ended, tocando:!v.paused && !v.ended && !v.seeking && v.readyState > 2 };
     const r = await pedir({ estado });
     if (r && r.minha === false) minha = false;  // outra aba assumiu
+    else if (r && typeof r.pular === "number" && isFinite(r.pular) && !anuncio()) v.currentTime = Math.min(r.pular, v.duration || r.pular);
   }
   // "timeupdate" vem do próprio vídeo umas 4 vezes por segundo, mesmo com a aba escondida
   for (const n of ["play", "playing", "pause", "waiting", "seeking", "seeked", "ratechange", "ended", "loadedmetadata", "timeupdate"])
@@ -31,4 +33,5 @@
   // fechou ou recarregou a página (recarregando, os avisos seguintes desfazem este)
   addEventListener("pagehide", () => { if (minha && chrome.runtime?.id) pedir({ estado:{ t:Date.now(), video:video(), fechada:true } }); });
   contar();
+  setInterval(contar, 1000);  // com o vídeo pausado não há eventos: assim o programa ainda consegue pedir um pulo
 })();

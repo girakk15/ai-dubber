@@ -2,7 +2,7 @@
 """Acompanha o vídeo que está tocando no navegador e entrega a dublagem em pedaços.
 
 Quem diz o que está tocando é o Windows (midia.ps1), com qualquer navegador. Ele não enxerga vídeo mudo: por isso, para
-quem quer ouvir só a voz, quem cala o navegador é o silencio.py, pelo volume do Windows. Quem tem a extensão (pasta extensao) recebe os avisos dela, que valem mais.
+quem quer ouvir só a voz, quem cala o navegador é o silencio.py, pelo volume do Windows. A extensão (pasta extensao), obrigatória, conta o que a página aberta pelo botão está fazendo, e vale mais.
 """
 import json
 import os
@@ -29,6 +29,7 @@ class Ouvinte:
         self.dados, self.hora, self.versao, self.erro = [], 0.0, 0, None
         self.proc, self.ligado = None, 0.0
         self.aba, self.antiga, self.extensao = None, None, False  # o que a extensão contou
+        self.pulo = None  # (aba, ponto, quando): a tela pediu para o vídeo ir a este ponto; vai na resposta ao próximo aviso da extensão
 
     def _ler(self, proc):
         for linha in proc.stdout:
@@ -90,18 +91,35 @@ class Ouvinte:
             self.cond.notify_all()
 
     def receber(self, d):
-        """Aviso da extensão. Os avisos podem chegar fora de ordem: vale o mais novo."""
+        """Aviso da extensão. Os avisos podem chegar fora de ordem: vale o mais novo. Devolve o ponto para onde o vídeo deve ir, se a tela pediu."""
         with self.cond:
             self.extensao = True
+            pulo = None
             if not d.get("ola"):
                 a = {"aba": int(d["aba"]), "t": float(d["t"]), "video": str(d.get("video") or "")[:20], "fechada": bool(d.get("fechada")),
                      "pos": float(d.get("pos") or 0), "dur": float(d.get("dur") or 0), "vel": float(d.get("vel") or 1),
-                     "tocando": bool(d.get("tocando")), "pausado": bool(d.get("pausado")), "anuncio": bool(d.get("anuncio"))}
+                     "tocando": bool(d.get("tocando")), "pausado": bool(d.get("pausado")), "anuncio": bool(d.get("anuncio")),
+                     "versao": str(d.get("versao") or "")[:12]}  # a extensão de antes da 1.2 não conta a versão e não sabe pular
                 if a["aba"] == self.antiga or (self.aba and self.aba["aba"] == a["aba"] and a["t"] < self.aba["t"]):
-                    return
+                    return None
                 self.aba = a
+                # num anúncio, mudar o ponto mudaria o anúncio: o pedido espera ele acabar
+                if self.pulo and self.pulo[0] == a["aba"] and not a["fechada"] and not a["anuncio"]:
+                    _, pulo, quando = self.pulo
+                    self.pulo = None
+                    if time.monotonic() - quando > 30:
+                        pulo = None
             self.versao += 1
             self.cond.notify_all()
+            return pulo
+
+    def pular(self, pos):
+        """Pede para o vídeo da página aberta pelo botão ir a este ponto. Falso se não há página aberta pelo botão."""
+        with self.cond:
+            if not self.aba or self.aba["fechada"]:
+                return False
+            self.pulo = (self.aba["aba"], pos, time.monotonic())
+            return True
 
     def _aba_agora(self, hora):
         if not self.aba:

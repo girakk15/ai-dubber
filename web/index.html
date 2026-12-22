@@ -53,6 +53,8 @@
   .vozes label { flex:1; display:grid; grid-template-columns:18px 1fr auto; gap:0 var(--e16); align-items:center; padding:var(--e8) 0; cursor:pointer; } .vozes input { margin:0; width:18px; height:18px; } .vozes b { font-weight:600; }
   .vozes small { grid-column:2; color:var(--suave); font-size:var(--f14); } .vozes em { margin-left:var(--e8); padding:1px var(--e8); border-radius:var(--c6); background:var(--voz); color:var(--na-voz); font-size:var(--f13); font-weight:600; font-style:normal; white-space:nowrap; }
   .estrelas { grid-row:1 / span 2; grid-column:3; color:var(--estrela); font-size:var(--f14); white-space:nowrap; } .estrelas s { color:var(--linha); text-decoration:none; }
+  .vozes li.grupo { display:block; padding:var(--e16) var(--e16) var(--e4); } .vozes li.grupo:first-child { padding-top:var(--e8); } .vozes li.grupo:hover { background:none; } .vozes li.grupo small { display:block; color:var(--suave); font-size:var(--f13); }
+  .vozes i.familia { margin-left:var(--e8); color:var(--suave); font-size:var(--f13); font-style:normal; } .vozes em.indicado { background:var(--leve); color:var(--acao); }
   .ouvir { width:44px; padding:0; border-color:transparent; background:none; } .ouvir.toca { background:var(--voz); color:var(--na-voz); border-color:var(--voz); }
   .ouvir.abre .i { display:none; } .ouvir.abre::before { content:""; width:18px; height:18px; border:2px solid var(--linha); border-top-color:var(--acao); border-radius:50%; animation:gira .8s linear infinite; } .barras { display:flex; gap:3px; align-items:center; height:16px; } .barras i { width:3px; height:100%; border-radius:2px; background:currentColor; animation:fala .7s ease-in-out infinite alternate; } .barras i:nth-child(2) { animation-delay:-.4s; } .barras i:nth-child(3) { animation-delay:-.2s; } @keyframes fala { from { transform:scaleY(.25); } }
   .fixa { position:sticky; bottom:0; z-index:2; display:flex; justify-content:space-between; gap:var(--e12); margin:var(--e24) calc(50% - 50vw) 0; padding:var(--e16) calc(50vw - 50%); background:var(--fundo); border-top:1px solid var(--linha); }
@@ -95,7 +97,7 @@
 
 <section id="t-elenco" class="tela" hidden>
   <h1 tabindex="-1">Escolha a voz</h1>
-  <p class="suave" id="e-ordem">Elas já estão na ordem em que mais combinam com o vídeo.</p>
+  <p class="suave" id="e-ordem">Divididas pelo quanto exigem do seu PC. Em cada grupo, a que mais combina com o vídeo vem primeiro.</p>
   <p class="aviso calmo" id="e-aviso" role="status"></p>
   <p class="nota" id="e-trancadas" hidden>Você pode ouvir todas as vozes. No plano grátis, a dublagem sai com a Helena. <button type="button" class="link" id="e-assinar">Assinar para usar todas</button></p>
   <ul class="vozes cartao" id="pessoas-lista" aria-label="Vozes"></ul>

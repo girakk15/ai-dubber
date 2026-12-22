@@ -132,7 +132,13 @@ def _vagas(falas, duracao):
 
 def gravar_vozes(falas, elenco, idioma, duracao, nivel, rel):
     """Grava cada fala com a voz da pessoa, no próprio PC. O ritmo já sai ajustado ao tempo de cada fala."""
-    falador = vl.carregar(lambda frac, texto: rel.status(frac, texto))
+    vozes = {p: vz.voz_por_id(elenco.get(p), idioma) for p in {s["pessoa"] for s in falas}}
+    motores = {v["motor"] for v in vozes.values()}
+    if not all(vl.cabe(m) for m in motores):
+        raise RuntimeError("Este PC não tem memória para as vozes pesadas. Escolha uma voz leve ou moderada.")
+    faladores = {}
+    for v in vozes.values():  # cada família baixa uma vez só, na primeira vez em que é usada
+        faladores[vl.pacote(v)] = vl.carregar(v, lambda frac, texto: rel.status(frac, texto))
     rel.inicio_etapa = time.time()
     rel.status(0, "Gravando as vozes")
     vagas, passos, ditos = _vagas(falas, duracao), vl.NIVEIS[nivel]["passos"], [tx.para_voz(s["texto"]) for s in falas]
@@ -142,11 +148,15 @@ def gravar_vozes(falas, elenco, idioma, duracao, nivel, rel):
     falhas, t0 = [], time.time()
 
     def uma(i):
-        voz = vz.voz_por_id(elenco.get(falas[i]["pessoa"]), idioma)
+        voz = vozes[falas[i]["pessoa"]]
+        falador = faladores[vl.pacote(voz)]
         for tent in range(2):  # sempre a mesma voz: outra pareceria outra pessoa
             rel.checar()
             try:
                 a = acabamento(falador.falar(ditos[i], voz, idioma, passos, vagas[i], RITMO_MAX, i + tent * 100003, rel.checar))
+                if a is not None and voz["motor"] == "qwen" and len(a) / SR * 0.95 > vagas[i]:
+                    # a voz pesada não sabe falar mais rápido: o som é acelerado depois, sem mudar o tom
+                    a = _acelerar(a, min(1 + RITMO_MAX, len(a) / SR * 0.95 / vagas[i]))
                 if a is not None:
                     falas[i]["som"] = a
                     return
@@ -156,7 +166,7 @@ def gravar_vozes(falas, elenco, idioma, duracao, nivel, rel):
                 if tent:
                     falhas.append(f"Fala {i + 1} ficou sem voz: {type(ex).__name__}: {str(ex)[:120]}")
 
-    with ThreadPoolExecutor(max_workers=vl.ao_mesmo_tempo()) as ex:
+    with ThreadPoolExecutor(max_workers=vl.ao_mesmo_tempo(motores)) as ex:
         futuros = [ex.submit(uma, i) for i in fazer]
         try:
             for n, f in enumerate(as_completed(futuros), 1):
@@ -167,10 +177,11 @@ def gravar_vozes(falas, elenco, idioma, duracao, nivel, rel):
             raise
     for f in falhas:
         rel.log(f)
-    vl.anotar(nivel, sum(len(s["som"]) for s in falas if s["som"] is not None) / SR, time.time() - t0)
+    if len(motores) == 1:  # com famílias misturadas, a medida não diria a velocidade de nenhuma
+        vl.anotar(vl.chave(next(iter(motores)), nivel), sum(len(s["som"]) for s in falas if s["som"] is not None) / SR, time.time() - t0)
     mudas = sum(falas[i]["som"] is None for i in fazer)
     if mudas > max(2, len(fazer) * 0.1):
-        raise RuntimeError(f"Não deu para gravar {mudas} de {len(fazer)} falas. Tente outra qualidade de voz.")
+        raise RuntimeError(f"Não deu para gravar {mudas} de {len(fazer)} falas. Tente outra voz ou outra qualidade.")
     if mudas:
         rel.avisar({"aviso": f"{'1 fala ficou' if mudas == 1 else f'{mudas} falas ficaram'} sem voz. “Trocar as vozes” grava de novo sem traduzir outra vez."})
 
@@ -268,6 +279,10 @@ def para_lixeira(pasta):
 
 
 # ---------------------------------------------------------------- dublar
+def nome_do_idioma(codigo):
+    return tx.IDIOMAS.get(codigo) or tx.IDIOMAS.get(codigo.split("-")[0]) or codigo
+
+
 def pasta_do(proj, idioma):
     return SAIDA_DIR / (f"{nome_seguro(proj['titulo'])} - {proj['id']}" + ("" if idioma == "pt-BR" else f" - {idioma}"))
 
@@ -293,7 +308,8 @@ def dublar(proj, op, rel, pedir_traducao):
                 prontas[chave] = [dict(s, texto=t) for s, t in zip(fonte["falas"], textos)]
         falas = [dict(s, ini0=s["ini"]) for s in prontas[chave]]
 
-        rel.etapa(2, f"Preparando as vozes (qualidade {vl.NIVEIS[op['nivel']]['nome']})")
+        supertonic = any(vz.voz_por_id(v, idioma)["motor"] == "supertonic" for v in op["elenco"].values())  # a qualidade só vale para elas
+        rel.etapa(2, "Preparando as vozes" + (f" (qualidade {vl.NIVEIS[op['nivel']]['nome']})" if supertonic else ""))
         duracao = min(proj["duracao"], ate) if ate else proj["duracao"]  # a faixa grátis acaba com a última fala
         gravar_vozes(falas, op["elenco"], idioma, duracao, op["nivel"], rel)
         rel.etapa(3, "Encaixando cada fala no tempo")
@@ -305,17 +321,19 @@ def dublar(proj, op, rel, pedir_traducao):
         pronta = tmp / "pronta"
         pronta.mkdir()
         (pronta / "legenda.srt").write_text(texto_srt(falas), encoding="utf-8")
+        (pronta / "original.srt").write_text(texto_srt(proj["falas"], "orig"), encoding="utf-8")  # o roteiro mostra também o texto do vídeo
         rel.status(None, "Salvando a faixa dublada")
         run_ffmpeg(["-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(pronta / "dublagem.m4a")])
         usadas = {s["pessoa"] for s in falas}
         (pronta / "info.json").write_text(json.dumps({
             "id": proj["id"], "titulo": proj["titulo"], "canal": proj["canal"], "url": proj["url"], "duracao": proj["duracao"], "ate": ate, "idioma": tx.IDIOMAS[idioma],
+            "origem": nome_do_idioma(proj["origem"]),
             "vozes": list(dict.fromkeys(vz.voz_por_id(op["elenco"].get(p), idioma)["nome"] for p in sorted(usadas))),
             "criado": time.strftime("%Y-%m-%d %H:%M"),
         }, ensure_ascii=False, indent=1), encoding="utf-8")
         rel.checar()
         pasta.mkdir(parents=True, exist_ok=True)
-        for nome in ("legenda.srt", "dublagem.m4a", "info.json"):
+        for nome in ("legenda.srt", "original.srt", "dublagem.m4a", "info.json"):
             os.replace(pronta / nome, pasta / nome)
         res = {"pasta": str(pasta), "player": pasta.name}
         res["tempo"], res["ate"] = fmt_dur(time.time() - t0), ate

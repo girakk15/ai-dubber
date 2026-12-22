@@ -112,11 +112,19 @@ details > summary:hover { color:var(--tinta); } details > summary::-webkit-detai
 details > summary::before { content:""; width:6px; height:6px; margin:0 3px; border:solid currentColor; border-width:0 1.8px 1.8px 0; transform:rotate(-45deg); transition:transform .16s var(--sai); }
 details[open] > summary::before { transform:rotate(45deg); }
 
-/* ---- a linha do tempo das falas: cada bloco é uma fala de verdade do vídeo */
+/* ---- a linha do tempo das falas: a onda é desenhada a partir das falas de verdade do vídeo */
 .tira { position:relative; height:40px; margin-top:var(--e24); border-radius:var(--c8); background:var(--leve); overflow:hidden; }
-.tira > div { position:absolute; inset:0; color:var(--fala); } .tira > .feita { color:var(--cor, var(--voz)); clip-path:inset(0 calc(100% - var(--p, 0) * 100%) 0 0); transition:clip-path .4s linear; }
-.tira s { position:absolute; top:var(--e8); bottom:var(--e8); border-radius:2px; background:currentColor; }
-.tira .agulha { inset:0; color:var(--tinta); transform:translateX(calc(var(--p, 0) * 100%)); transition:transform .25s linear; } .tira .agulha::before { content:""; position:absolute; inset:0 auto 0 0; width:2px; background:currentColor; }
+/* a onda: colunas de 3 px, de ponta a ponta, centradas na linha do meio; o silêncio vira um pontinho */
+.tira > div { position:absolute; inset:0; } .tira .onda { inset:var(--e8) var(--e8); display:flex; align-items:center; justify-content:space-between; color:var(--fala); }
+.tira .onda s { flex:none; width:3px; height:3px; border-radius:2px; background:currentColor; } .tira .onda s.zero { opacity:.6; }
+.tira .feita { color:var(--cor, var(--voz)); clip-path:inset(0 calc(100% - var(--p, 0) * 100%) 0 0); transition:clip-path .4s linear; }
+.tira .agulha, .tira .sombra { inset:0 var(--e8); pointer-events:none; transform:translateX(calc(var(--p, 0) * 100%)); transition:transform .25s linear; } .tira .agulha::before, .tira .sombra::before { content:""; position:absolute; inset:0 auto 0 -1px; width:2px; border-radius:1px; background:var(--tinta); }
+.tira .agulha::after { content:""; position:absolute; top:-3px; left:-5px; width:10px; height:10px; border-radius:50%; background:var(--tinta); box-shadow:0 0 0 3px var(--fundo); }
+/* como controle: a sombra da agulha segue o mouse, com o tempo e a fala daquele ponto num balão em cima */
+.tira.controle { overflow:visible; cursor:pointer; } .tira.controle:hover { background:var(--banda); }
+.tira .sombra { opacity:0; transform:translateX(calc(var(--h, 0) * 100%)); transition:opacity .12s; } .tira.controle:hover .sombra { opacity:.35; }
+.tira .dica { inset:auto auto calc(100% + var(--e8)) 0; z-index:3; display:grid; gap:var(--e2); max-width:280px; padding:var(--e8) var(--e12); border-radius:var(--c8); background:var(--sobre); border:1px solid var(--linha); box-shadow:var(--sombra-leve); font-size:var(--f13); color:var(--suave); transform:translateX(-50%); opacity:0; pointer-events:none; transition:opacity .12s; }
+.tira .dica b { color:var(--tinta); font-variant-numeric:tabular-nums; } .tira .dica span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .tira.controle:hover .dica { opacity:1; }
 .tira.vazia::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, transparent 30%, light-dark(#fff, #39424f) 50%, transparent 70%) 0 0/200% 100%; animation:corre 1.4s linear infinite; }
 @keyframes corre { from { background-position:150% 0; } to { background-position:-50% 0; } }
 
@@ -145,6 +153,45 @@ dialog.suavemente[open] { animation:surge .18s var(--sai); } @keyframes surge { 
 #conta .espera { height:8px; margin-top:var(--e24); }
 @media (max-width:560px) { #conta { padding:var(--e24); } #conta .planos { grid-template-columns:1fr; } }
 .link { border:0; padding:0; background:none; color:var(--tinta); font-weight:600; text-decoration:underline; text-underline-offset:3px; } .link:hover { color:var(--acao); }
+#extensao { width:min(660px, calc(100vw - var(--e32))); max-height:calc(100vh - var(--e32)); overflow:auto; } #extensao code { overflow-wrap:anywhere; font-weight:600; color:var(--tinta); } #extensao > .nota { margin-top:var(--e16); }
+#extensao ol { margin:var(--e16) 0 0; padding-left:var(--e24); display:grid; gap:var(--e12); } #extensao li { padding-left:var(--e4); } #extensao li > span { margin-right:var(--e8); } #extensao li .nota { display:block; margin-top:var(--e2); }
+#extensao li .bt { min-height:32px; padding:0 var(--e12); margin:var(--e4) var(--e8) 0 0; font-size:var(--f14); }
+/* a animação dos passos: uma janela de navegador desenhada, com cursor. O estado sem animação já é o final (para quem pediu menos movimento) */
+.demo { --t:10s; margin-top:var(--e16); height:216px; padding:var(--e12); border-radius:var(--c12); background:var(--leve); }
+.demo .jan { position:relative; height:100%; border:1px solid var(--linha); border-radius:var(--c8); background:var(--folha); overflow:hidden; font-size:11px; color:var(--tinta); }
+.demo .topo { display:flex; align-items:center; gap:5px; height:26px; padding:0 var(--e8); border-bottom:1px solid var(--linha); } .demo .topo > i { width:8px; height:8px; border-radius:50%; background:var(--fala); }
+.demo .endereco { margin-left:var(--e8); padding:2px var(--e8); border-radius:var(--c6); background:var(--leve); color:var(--suave); }
+.demo .pag { position:absolute; inset:26px 0 0; } .demo .pag > * { position:absolute; }
+.demo .tit { top:12px; left:16px; font-size:14px; }
+.demo .dev { display:flex; align-items:center; gap:var(--e8); }
+.demo .chave { position:relative; width:24px; height:14px; border-radius:7px; background:var(--acao); } .demo .chave::after { content:""; position:absolute; top:2px; left:12px; width:10px; height:10px; border-radius:50%; background:var(--fundo); }
+.demo .dev .chave { animation:liga var(--t) infinite; } .demo .dev .chave::after { animation:liga-bola var(--t) infinite; }
+.demo .carregar { padding:4px var(--e8); border:1px solid var(--borda); border-radius:var(--c6); font-weight:600; animation:aparece var(--t) infinite; }
+.demo .ext { display:flex; align-items:center; gap:var(--e8); width:190px; padding:var(--e8); border:1px solid var(--linha); border-radius:var(--c8); animation:chega var(--t) infinite; } .demo .ext span { flex:1; display:grid; } .demo .ext small { color:var(--ok); font-size:10px; }
+.demo .logo { width:22px; height:22px; border-radius:6px; background:var(--voz); }
+.demo .pasta { position:absolute; top:44px; left:calc(50% - 150px); width:300px; height:124px; padding:var(--e12); border:1px solid var(--borda); border-radius:var(--c8); background:var(--sobre); box-shadow:var(--sombra); opacity:0; animation:janela var(--t) infinite; }
+.demo .campo { display:block; margin-top:var(--e8); padding:5px var(--e8); border:1px solid var(--borda); border-radius:var(--c6); white-space:nowrap; overflow:hidden; } .demo .digita { display:inline-block; animation:digita var(--t) steps(20) infinite; }
+.demo .ok { position:absolute; right:12px; bottom:12px; padding:4px var(--e12); border-radius:var(--c6); background:var(--acao); color:var(--na-acao); font-weight:600; }
+.demo .cursor { position:absolute; z-index:2; width:14px; height:20px; transform-origin:0 0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 20'%3E%3Cpath d='M1 1v15l4-4 3 7 3-1-3-7h5z' fill='%23111' stroke='%23fff' stroke-width='1.300' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat; animation:cursor var(--t) infinite; }
+/* onde fica cada coisa: no Chrome, Brave, Opera e Vivaldi, o interruptor no alto à direita e o botão embaixo dele, à esquerda */
+.demo.cromo .dev { top:12px; right:16px; } .demo.cromo .carregar { top:42px; left:16px; } .demo.cromo .ext { top:80px; left:16px; }
+.demo.cromo { --dx:calc(100% - 32px); --dy:44px; --cx:90px; --cy:76px; }
+/* no Edge, o interruptor embaixo, numa coluna à esquerda, e o botão no alto à direita */
+.demo.edge .pag::before { content:""; position:absolute; inset:0 auto 0 0; width:30%; background:var(--leve); } .demo.edge .tit { left:14px; }
+.demo.edge .dev { bottom:12px; left:14px; } .demo.edge .carregar { top:12px; right:16px; } .demo.edge .ext { top:52px; left:calc(30% + 16px); }
+.demo.edge { --dx:152px; --dy:calc(100% - 24px); --cx:calc(100% - 70px); --cy:48px; }
+@keyframes liga { 0%, 14% { background:var(--fala); } 15%, 100% { background:var(--acao); } }
+@keyframes liga-bola { 0%, 14% { left:2px; } 15%, 100% { left:12px; } }
+@keyframes aparece { 0%, 15% { opacity:0; } 17%, 29% { opacity:1; background:none; } 31% { background:var(--banda); } 34%, 100% { opacity:1; background:none; } }
+@keyframes janela { 0%, 32% { opacity:0; transform:scale(.96); } 34%, 62% { opacity:1; transform:none; } 64%, 100% { opacity:0; } }
+@keyframes digita { 0%, 37% { clip-path:inset(0 100% 0 0); } 50%, 100% { clip-path:inset(0); } }
+@keyframes chega { 0%, 66% { opacity:0; transform:translateY(6px); } 70%, 96% { opacity:1; transform:none; } 100% { opacity:0; } }
+@keyframes cursor {
+  0% { left:45%; top:88%; transform:none; } 12% { left:var(--dx); top:var(--dy); transform:none; } 14% { transform:scale(.8); } 16% { left:var(--dx); top:var(--dy); transform:none; }
+  28% { left:var(--cx); top:var(--cy); transform:none; } 30% { transform:scale(.8); } 32% { left:var(--cx); top:var(--cy); transform:none; }
+  40% { left:calc(50% - 60px); top:92px; transform:none; } 52% { left:calc(50% + 100px); top:152px; transform:none; } 54% { transform:scale(.8); } 56% { left:calc(50% + 100px); top:152px; transform:none; }
+  76%, 100% { left:62%; top:86%; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .demo *, .demo *::after { animation:none !important; } .demo .cursor { display:none; } }
 dialog p { margin-top:var(--e8); color:var(--suave); } dialog .linha { justify-content:flex-end; margin-top:var(--e24); } dialog h2 { overflow-wrap:anywhere; }
 #paleta { margin-top:14vh; width:min(600px, calc(100vw - var(--e32))); padding:0; overflow:hidden; }
 #paleta > div:first-child { display:flex; align-items:center; gap:var(--e12); padding:0 var(--e16); border-bottom:1px solid var(--linha); color:var(--suave); }
@@ -155,6 +202,9 @@ dialog p { margin-top:var(--e8); color:var(--suave); } dialog .linha { justify-c
 #p-lista [role=option] span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #p-lista .i { color:var(--suave); }
 #p-lista [aria-selected=true] { background:var(--banda); }
 #paleta footer { display:flex; gap:var(--e16); padding:var(--e8) var(--e16); border-top:1px solid var(--linha); font-size:var(--f13); color:var(--suave); } #paleta footer span { display:flex; align-items:center; gap:var(--e8); }
+#ajustes .rotulo { display:block; margin:var(--e24) 0 var(--e8); font-size:var(--f14); font-weight:600; }
+#ajustes .opcao { display:flex; gap:var(--e12); align-items:flex-start; margin-top:var(--e16); padding-top:var(--e16); border-top:1px solid var(--linha); cursor:pointer; }
+#ajustes .opcao input { flex:none; width:18px; height:18px; margin:2px 0 0; } #ajustes .opcao span { display:grid; gap:var(--e2); } #ajustes .opcao small { font-size:var(--f14); color:var(--suave); }
 #ajuda { width:min(560px, calc(100vw - var(--e32))); } #ajuda dl { display:grid; grid-template-columns:1fr auto; gap:var(--e8) var(--e24); margin:var(--e16) 0 0; } #ajuda dt { color:var(--tinta); } #ajuda dd { margin:0; display:flex; gap:var(--e4); justify-content:flex-end; }
 #ajuda label { display:flex; gap:var(--e12); align-items:center; margin-top:var(--e24); padding-top:var(--e16); border-top:1px solid var(--linha); } #ajuda input { width:18px; height:18px; }
 #recados { position:fixed; z-index:9; display:grid; gap:var(--e12); justify-items:end; border:0; background:none; padding:0; margin:0; inset:auto var(--e24) var(--e24) auto; overflow:visible; }

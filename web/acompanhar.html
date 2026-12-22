@@ -23,11 +23,23 @@
   .controles { display:grid; gap:var(--e16); margin-top:var(--e24); } .controles > div { display:flex; align-items:center; justify-content:space-between; gap:var(--e16); min-height:40px; } .controles input { width:min(200px, 45%); } .controles input[type=checkbox] { width:22px; height:22px; margin:0; flex:none; } .controles .nota { display:block; }
   .ajuste { display:flex; align-items:center; gap:var(--e8); } .ajuste .bt { min-height:32px; padding:0 var(--e12); font-size:var(--f14); } .ajuste output { min-width:58px; text-align:center; }
   /* o roteiro: a fala da vez fica marcada, como no texto de quem dubla */
-  .texto { padding:0; overflow:hidden; } .texto h2 { padding:var(--e16) var(--e24) var(--e12); font-size:var(--f16); border-bottom:1px solid var(--linha); }
-  #roteiro { list-style:none; margin:0; padding:var(--e12); height:min(560px, calc(100vh - 290px)); min-height:260px; overflow:auto; scrollbar-width:thin; position:relative; }
-  #roteiro li { display:grid; grid-template-columns:48px 1fr; gap:var(--e8); padding:var(--e8); border-radius:var(--c8); } #roteiro small { padding-top:3px; font-size:var(--f13); color:var(--suave); font-variant-numeric:tabular-nums; }
+  /* o roteiro: no alto, o idioma (dublado ou o do vídeo), copiar e buscar; cada fala e cada palavra levam o vídeo até ela */
+  .texto { padding:0; overflow:hidden; }
+  .roteiro-topo { display:flex; align-items:center; gap:var(--e8); padding:var(--e12) var(--e12) 0 var(--e16); } .roteiro-topo h2 { flex:1; font-size:var(--f16); }
+  .abas { display:flex; gap:var(--e2); padding:var(--e2); border-radius:var(--c12); background:var(--leve); } .abas button { min-height:32px; padding:0 var(--e12); border:0; border-radius:var(--c8); background:none; color:var(--suave); font-size:var(--f14); font-weight:600; }
+  .abas button:hover { color:var(--tinta); } .abas [aria-selected=true] { background:var(--folha); color:var(--tinta); box-shadow:0 1px 3px light-dark(rgba(15,23,42,.12), rgba(0,0,0,.4)); }
+  .roteiro-topo .so { width:40px; padding:0; }
+  .procura { position:relative; display:flex; align-items:center; gap:var(--e4); margin:var(--e12) var(--e12) 0; } .procura > .i { position:absolute; left:var(--e12); width:18px; height:18px; color:var(--suave); pointer-events:none; }
+  .procura input { flex:1; min-width:0; padding:0 72px 0 40px; border-color:var(--linha); background:var(--fundo); } .procura input:focus { border-color:var(--borda); outline:0; } .procura input::-webkit-search-cancel-button { display:none; }  /* o Esc limpa; o lugar do x é do contador */
+  .procura output { position:absolute; right:96px; font-size:var(--f13); color:var(--suave); font-variant-numeric:tabular-nums; pointer-events:none; } .procura .so { width:40px; padding:0; }
+  #roteiro { list-style:none; margin:var(--e12) 0 0; padding:0 var(--e12) var(--e12); border-top:1px solid var(--linha); padding-top:var(--e8); height:min(520px, calc(100vh - 350px)); min-height:240px; overflow:auto; scrollbar-width:thin; position:relative; }
+  #roteiro li { display:grid; grid-template-columns:56px 1fr; gap:var(--e4); padding:var(--e4); border-radius:var(--c8); transition:background-color .12s; } #roteiro li:hover { background:var(--leve); }
+  #roteiro .ir { display:flex; align-items:center; gap:var(--e4); height:28px; padding:0 var(--e8); border:0; border-radius:var(--c6); background:none; font-size:var(--f13); color:var(--suave); font-variant-numeric:tabular-nums; }
+  #roteiro .ir .i { width:12px; height:12px; opacity:0; margin-left:calc(-1 * var(--e4)); transition:opacity .12s; } #roteiro li:hover .ir .i, #roteiro .ir:focus-visible .i { opacity:1; } #roteiro .ir:hover { background:var(--banda); color:var(--tinta); }
+  #roteiro .fala { padding:var(--e2) 0; line-height:1.55; } #roteiro .fala span { cursor:pointer; border-radius:3px; } #roteiro .fala span:hover { text-decoration:underline; text-decoration-color:var(--borda); text-underline-offset:3px; }
   #roteiro mark { background:none; color:inherit; border-radius:var(--c6); box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px var(--e4); margin-left:calc(-1 * var(--e4)); } #roteiro .vez mark { background:var(--voz); color:var(--na-voz); } #roteiro.andando li:not(.vez) { color:var(--suave); }
-  #instalar { margin-top:var(--e24); } #extensao { width:min(580px, calc(100vw - var(--e32))); } #extensao ol { margin:var(--e16) 0 0; padding-left:var(--e24); display:grid; gap:var(--e12); } #extensao code { overflow-wrap:anywhere; font-weight:600; } #extensao li .bt { min-height:32px; padding:0 var(--e12); margin-left:var(--e8); font-size:var(--f14); } #extensao .nota { margin-top:var(--e16); }
+  #roteiro .vez .ir { color:var(--tinta); font-weight:600; } #roteiro .recado { display:block; padding:var(--e24) var(--e12); color:var(--suave); text-align:center; } #roteiro .recado:hover { background:none; }
+  ::highlight(achado) { background-color:light-dark(#dbe4f0, #3a4352); color:inherit; } ::highlight(achado-atual) { background-color:var(--acao); color:var(--na-acao); }
   #como { margin-top:var(--e32); } #como ol { margin:var(--e12) 0 0; padding-left:var(--e24); line-height:1.8; max-width:70ch; }
   @media (max-width:560px) { header.video h1 { font-size:var(--f20); } }
   @media (max-width:1000px) { .dupla { grid-template-columns:1fr; gap:var(--e32); } #roteiro { height:320px; } }
@@ -54,30 +66,30 @@
         <div><span>Voz fora do tempo?</span><div class="ajuste"><button class="bt" id="menos">Adiantar</button><output id="atraso">0,0 s</output><button class="bt" id="mais">Atrasar</button></div></div>
       </div>
     </section>
-    <section class="cartao texto"><h2>Roteiro dublado</h2><ol id="roteiro" tabindex="0" aria-label="Roteiro dublado"></ol></section>
+    <section class="cartao texto">
+      <header class="roteiro-topo">
+        <h2>Roteiro</h2>
+        <div class="abas" role="tablist" aria-label="Idioma do roteiro"><button type="button" role="tab" id="aba-dub" aria-selected="true">Dublado</button><button type="button" role="tab" id="aba-orig" aria-selected="false">Original</button></div>
+        <button type="button" class="bt quieto so" id="copiar" title="Copiar o roteiro inteiro" aria-label="Copiar o roteiro inteiro"><i data-i="copiar"></i></button>
+      </header>
+      <div class="procura" role="search">
+        <i data-i="busca"></i><input id="procura" type="search" placeholder="Buscar no roteiro" autocomplete="off" spellcheck="false" aria-label="Buscar no roteiro" aria-describedby="achados"><output id="achados"></output>
+        <button type="button" class="bt quieto so" id="ant" title="Anterior (Shift+Enter)" aria-label="Resultado anterior"><i data-i="cima"></i></button><button type="button" class="bt quieto so" id="prox" title="Próximo (Enter)" aria-label="Próximo resultado"><i data-i="baixo"></i></button>
+      </div>
+      <ol id="roteiro" tabindex="0" aria-label="Roteiro"></ol>
+    </section>
   </div>
   <details id="como"><summary>Como funciona</summary><ol class="suave">
-    <li>“Assistir no YouTube” abre uma página nova no seu navegador, do começo, já com a voz. Não precisa instalar nada.</li>
+    <li>“Assistir no YouTube” abre uma página nova no seu navegador, do começo, já com a voz. A extensão do AI Dubber conta a ele onde o vídeo está.</li>
     <li>Se você mesmo abrir no YouTube um vídeo já dublado, o AI Dubber reconhece e a voz entra de onde ele estiver.</li>
     <li>O som original toca junto com a voz. Para aumentar ou diminuir, use o volume do YouTube.</li>
     <li>Para ouvir só a voz, desligue “Som original do vídeo” aqui. O navegador inteiro fica sem som, e volta quando você liga de novo, fecha esta janela ou passa 1 minuto sem o vídeo tocar.</li>
     <li>Não deixe o volume do YouTube no zero: assim o Windows para de enxergar o vídeo, e a voz para.</li>
     <li>Se ele não começar sozinho, dê play lá. A voz pausa, pula e muda de velocidade junto com o vídeo.</li>
+    <li>Clique numa fala, numa palavra do roteiro ou na faixa, e o vídeo vai até ali. Em “Original”, o roteiro mostra o texto no idioma do vídeo.</li>
     <li>Deixe esta janela aberta, mesmo atrás do navegador.</li>
   </ol></details>
-  <button class="bt" id="instalar" hidden>Adicionar a extensão</button>
 </main>
-<dialog id="extensao" class="suavemente" aria-labelledby="x-titulo" aria-describedby="x-texto">
-  <h2 id="x-titulo">Adicione a extensão para uma sincronia melhor</h2>
-  <p id="x-texto"></p>
-  <ol>
-    <li>No seu navegador, abra <code id="pagina"></code><button class="bt" data-copia="pagina">Copiar</button></li>
-    <li>Ligue o “Modo do desenvolvedor”.</li>
-    <li>Clique em “Carregar sem compactação” e escolha a pasta <code id="pasta"></code><button class="bt" data-copia="pasta">Copiar</button></li>
-  </ol>
-  <p class="nota">Este aviso fecha sozinho quando a extensão responder.</p>
-  <div class="linha"><button class="bt quieto" id="x-nunca">Não mostrar de novo</button><button class="bt forte" id="x-depois" autofocus>Agora não</button></div>
-</dialog>
 <script src="/acompanhar.js"></script>
 </body>
 </html>

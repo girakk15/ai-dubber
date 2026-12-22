@@ -35,14 +35,15 @@ O AI Dubber lê a transcrição do vídeo, traduz, cria a narração no seu comp
 ## Como instalar
 
 1. Baixe o `AI-Dubber-...-instalador.exe` da [versão mais recente](https://github.com/girakk15/ai-dubber/releases/latest) e abra. Não precisa de senha de administrador. Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e depois em **Executar assim mesmo**.
-2. Cole o link do YouTube e clique em **Dublar**.
-3. Quando terminar, clique em **Assistir** e depois em **Assistir no YouTube**.
+2. Na primeira vez, o programa pede para adicionar a extensão do AI Dubber ao navegador (Chrome, Edge, Brave, Opera ou Vivaldi) e mostra como. Ela é obrigatória: conta ao programa, só neste computador, quando o vídeo toca, pausa ou pula.
+3. Cole o link do YouTube e clique em **Dublar**.
+4. Quando terminar, clique em **Assistir** e depois em **Assistir no YouTube**.
 
 O programa avisa quando sai uma versão nova. Ele só aceita versões assinadas por quem publica o AI Dubber.
 
 Para rodar direto do código: em **Code**, clique em **Download ZIP**, extraia a pasta e abra `iniciar.bat`. Na primeira vez, ele instala o que falta e cria um atalho na área de trabalho.
 
-Não deixe o volume do YouTube no zero: sem som, o Windows não enxerga o vídeo. A extensão opcional, na pasta `extensao`, resolve isso.
+Ao abrir no YouTube, por conta própria, um vídeo já dublado, quem conta onde ele está é o Windows. Nesse caso, não deixe o volume do YouTube no zero: sem som, o Windows não enxerga o vídeo.
 
 ## O site
 
@@ -66,7 +67,7 @@ As vozes são geradas no seu computador, e a tradução automática também acon
 |---|---|
 | `programa/` | O código do programa, em Python: servidor local, tradução, vozes, conta e atualizações |
 | `web/` | As telas do programa |
-| `extensao/` | A extensão opcional do navegador |
+| `extensao/` | A extensão do navegador, obrigatória |
 | `amostras/` | Amostras das vozes em português |
 | `licencas/` | Condições de uso das vozes e licenças de terceiros |
 | `instalador/` | O que monta o instalador e o pacote da Microsoft Store |

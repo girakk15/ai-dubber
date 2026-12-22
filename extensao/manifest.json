@@ -1,12 +1,15 @@
 {
   "manifest_version": 3,
   "name": "AI Dubber",
-  "description": "Conta ao AI Dubber, só neste dispositivo, quando o vídeo toca, pausa ou pula.",
-  "version": "1.1",
+  "description": "Conta ao AI Dubber, só neste dispositivo, quando o vídeo toca, pausa ou pula, e leva o vídeo ao ponto clicado no roteiro.",
+  "version": "1.2",
   "minimum_chrome_version": "110",
   "icons": { "128": "icone.png" },
   "permissions": ["storage"],
   "host_permissions": ["https://www.youtube.com/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "fundo.js" },
-  "content_scripts": [{ "matches": ["https://www.youtube.com/*"], "js": ["video.js"], "run_at": "document_start" }]
+  "content_scripts": [
+    { "matches": ["https://www.youtube.com/*"], "js": ["video.js"], "run_at": "document_start" },
+    { "matches": ["http://127.0.0.1/conferir-extensao"], "js": ["conferir.js"], "run_at": "document_end" }
+  ]
 }

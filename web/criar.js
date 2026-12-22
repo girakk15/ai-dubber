@@ -14,7 +14,7 @@ function encherNiveis() {
 function notaNivel() {
   if (!niveis) return;  // ainda abrindo
   const v = $("qualidade").value, n = niveis.itens.find(n => n.id === (v === "auto" ? niveis.recomendada : v));
-  for (const p of document.querySelectorAll(".nota-voz")) p.textContent = `${n.desc} Neste dispositivo, ${minutos(n.min10)} para cada 10 de fala.`;
+  for (const p of document.querySelectorAll(".nota-voz")) p.textContent = `${n.desc} Neste dispositivo, ${minutos(n.min10)} para cada 10 de fala. Vale para as vozes Supertonic.`;
 }
 
 // ---- opções lembradas entre usos
@@ -51,25 +51,50 @@ function estrelas(n) {
 }
 
 // ---- elenco
-async function carregarVozes(idioma) {
-  vozes = await (await fetch("/api/vozes?idioma=" + encodeURIComponent(idioma))).json();
-  elenco = { ...vozes.elenco };
-  parar();
+// manter: trocar a qualidade refaz as contas de tempo, mas não desfaz a voz que a pessoa escolheu
+async function carregarVozes(idioma, manter) {
+  vozes = await (await fetch("/api/vozes?idioma=" + encodeURIComponent(idioma) + "&qualidade=" + $("qualidade").value)).json();
+  elenco = manter ? { ...vozes.elenco, ...elenco } : { ...vozes.elenco };
+  if (!manter) parar();
   desenharElenco();
 }
 const daVez = () => { const p = est.pessoas[0], l = vozes.pessoas[p.id]; return l.find(x => x.id === elenco[p.id]) || l[0]; };
 
+// as vozes vêm em três grupos, pelo quanto exigem do PC; em cada um, a que mais combina com o vídeo vem primeiro
+const GRUPOS = { leve:"Simples e rápidas. Rodam em qualquer PC.", moderado:"Naturais, no tempo de sempre.",
+  pesado:"Falam vários idiomas, mas demoram mais e pedem 8 GB de memória." };
+const tamanho = mb => mb >= 1000 ? (mb / 1000).toLocaleString("pt-BR", { maximumFractionDigits:1 }) + " GB" : mb + " MB";
+function tempoGrupo(itens) {
+  const [a, b] = [Math.min(...itens.map(x => x.min10)), Math.max(...itens.map(x => x.min10))].map(m => Math.max(1, Math.round(m)));
+  const m = itens[0].min10 < 1 && b === 1 ? "menos de 1 min" : a === b ? `cerca de ${a} min` : `de ${a} a ${b} min`;
+  return `Neste dispositivo, ${m} para cada 10 de fala.`;
+}
+function linhaVoz(x, p, melhor) {
+  const r = el("input", { type:"radio", name:"voz", checked: x.id === daVez().id, disabled: !!x.trancada });
+  r.onchange = () => { elenco[p.id] = x.id; $("b-voz").textContent = x.nome; if (tocando) ouvir(x.id); };  // ouvindo uma, trocar já toca a outra: dá para comparar
+  r.onkeydown = e => { if (e.key === " " && r.checked && !e.ctrlKey) { e.preventDefault(); ouvir(x.id); } };
+  const motivo = x.motivo ? ". " + x.motivo[0].toUpperCase() + x.motivo.slice(1) : "";
+  const baixar = x.baixar_mb ? `. Baixa ${tamanho(x.baixar_mb)} na primeira vez` : "";
+  const selo = x.trancada ? [el("em", { className:"assina" }, "Assinantes")] : melhor && p.tom && !limitado ? [el("em", {}, "Mais indicada")] : [];
+  return el("li", { className: x.trancada ? "trancada" : "" }, el("label", {}, r, el("span", {}, el("b", {}, x.nome), el("i", { className:"familia" }, x.familia), ...selo),
+    el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo + baixar), ...(notas ? [estrelas(x.estrelas)] : [])), botaoOuvir(x));
+}
+let notas = false;
 function desenharElenco() {
-  const p = est.pessoas[0], escolhida = daVez(), lista = vozes.pessoas[p.id];
-  const notas = new Set(lista.map(x => x.estrelas)).size > 1;  // todas com 5 estrelas não ajuda a escolher
-  $("b-voz").textContent = escolhida.nome;
-  $("pessoas-lista").replaceChildren(...lista.map((x, i) => {
-    const r = el("input", { type:"radio", name:"voz", checked: x.id === escolhida.id, disabled: !!x.trancada });
-    r.onchange = () => { elenco[p.id] = x.id; $("b-voz").textContent = x.nome; if (tocando) ouvir(x.id); };  // ouvindo uma, trocar já toca a outra: dá para comparar
-    r.onkeydown = e => { if (e.key === " " && r.checked && !e.ctrlKey) { e.preventDefault(); ouvir(x.id); } };
-    const motivo = x.motivo ? ". " + x.motivo[0].toUpperCase() + x.motivo.slice(1) : "";
-    return el("li", { className: x.trancada ? "trancada" : "" }, el("label", {}, r, el("span", {}, el("b", {}, x.nome), ...(x.trancada ? [el("em", { className:"assina" }, "Assinantes")] : i || !p.tom || limitado ? [] : [el("em", {}, "Mais indicada")])), el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo), ...(notas ? [estrelas(x.estrelas)] : [])), botaoOuvir(x));
-  }));
+  const p = est.pessoas[0], lista = vozes.pessoas[p.id];
+  notas = new Set(lista.map(x => x.estrelas)).size > 1;  // todas com 5 estrelas não ajuda a escolher
+  $("b-voz").textContent = daVez().nome;
+  const linhas = [];
+  const pesos = Object.entries(vozes.pesos).sort(([a], [b]) => (b === vozes.indicado) - (a === vozes.indicado));  // o grupo indicado para este PC vem primeiro
+  for (const [peso, nome] of pesos) {
+    const itens = lista.filter(x => x.peso === peso);
+    if (!itens.length) continue;
+    const indicado = peso === vozes.indicado ? [el("em", { className:"indicado" }, "Indicadas para este PC")] : [];
+    linhas.push(el("li", { className:"grupo", role:"presentation" }, el("div", {}, el("b", {}, nome), ...indicado), el("small", {}, GRUPOS[peso] + " " + tempoGrupo(itens))));
+    linhas.push(...itens.map(x => linhaVoz(x, p, x === lista[0])));
+  }
+  $("pessoas-lista").replaceChildren(...linhas);
+  $("pessoas-lista").querySelector("input:checked")?.closest("li").scrollIntoView({ block:"nearest" });
 }
 
 // ---- ouvir amostras
@@ -96,7 +121,7 @@ async function ouvir(id) {
   const demora = setTimeout(() => { if (tocando === id) avisarTela("Preparando as vozes. Só a primeira demora."); }, 1800);
   try {
     const r = await fetch("/api/amostra?voz=" + encodeURIComponent(id) + "&idioma=" + encodeURIComponent($("destino2").value) + "&qualidade=" + $("qualidade").value);
-    if (!r.ok) throw new Error();
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || "");
     const b = await r.blob();
     if (tocando !== id) return;
     if (som.src.startsWith("blob:")) URL.revokeObjectURL(som.src);
@@ -105,7 +130,7 @@ async function ouvir(id) {
     await som.play();
     rotular(id, "toca");
   } catch (e) {
-    if (tocando === id) { parar(); avisarTela("Não consegui tocar essa voz. Tente de novo.", { tipo:"ruim" }); }
+    if (tocando === id) { parar(); avisarTela(e.message || "Não consegui tocar essa voz. Tente de novo.", { tipo:"ruim" }); }
   } finally { clearTimeout(demora); }
 }
 
@@ -256,7 +281,7 @@ for (const i of PARES) {
 for (const i of FIXAS) $(i).addEventListener("change", guardar);
 for (const i of FIXAS) $(i).addEventListener("change", resumir);
 for (const i of ["qualidade", "qualidade0"]) $(i).addEventListener("change", notaNivel);
-$("qualidade").addEventListener("change", () => { const t = tocando; if (t) { parar(); ouvir(t); } });
+$("qualidade").addEventListener("change", () => { const t = tocando; if (t) { parar(); ouvir(t); } if (vozes && est.fase === "elenco") carregarVozes($("destino2").value, true); });
 $("bt-dublar").onclick = () => tentar(() => {
   recado("", true);
   $("resposta").value = "";

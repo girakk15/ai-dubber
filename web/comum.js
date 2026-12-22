@@ -30,7 +30,9 @@ const ICONES = {
   mais:"M12 5v14M5 12h14", pasta:"M3 7a2 2 0 0 1 2-2h4l2.500 2.500H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", busca:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   tecla:"M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8", play:"M8 5.500v13l10.500-6.500z", pausa:"M9 6v12M15 6v12",
   certo:"M5 12.500l4.500 4.500L19 7.500", x:"M6 6l12 12M18 6L6 18", alerta:"M12 8v5M12 16.500v.1M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", lixo:"M4 7h16M9 7V4.500h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5",
-  onda:"M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4", tema:"M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z", sol:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400", fora:"M14 5h5v5M19 5l-8 8M17 14v5H5V7h5", sino:"M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4", troca:"M4 8h13l-3-3M20 16H7l3 3" };
+  onda:"M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4", tema:"M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z", sol:"M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400", fora:"M14 5h5v5M19 5l-8 8M17 14v5H5V7h5", sino:"M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4", troca:"M4 8h13l-3-3M20 16H7l3 3",
+  copiar:"M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1", cima:"M6 15l6-6 6 6", baixo:"M6 9l6 6 6-6",
+  ajustes:"M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4" };
 const icone = n => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i " + n); s.setAttribute("aria-hidden", "true"); s.innerHTML = `<path d="${ICONES[n]}"/>`; return s; };
 const tecla = t => el("kbd", { className: t.length === 1 ? "uma" : "", textContent:t });
 
@@ -45,8 +47,10 @@ function casca(pagina) {
   busca.setAttribute("aria-label", "Buscar vídeos e comandos");
   // o plano fica aqui, em poucas palavras, e não no meio da tela; a frase inteira aparece ao parar o mouse em cima
   const plano = el("button", { type:"button", id:"bt-plano", className:"selo-plano", hidden:true, onclick:() => abrirConta(true) }, el("span", { id:"plano-t" }), el("b", {}, "Assinar"));
+  const ajustes = el("button", { id:"bt-ajustes", type:"button", className:"so", title:"Configurações", onclick:() => abrirAjustes() }, icone("ajustes"));
+  ajustes.setAttribute("aria-label", "Configurações");
   const barra = el("header", { className:"barra" }, el("a", { className:"marca", href:"/", title:"Nova dublagem" }, el("i"), "AI Dubber"), nav,
-    el("div", { className:"pe" }, obra, busca, plano, el("button", { id:"bt-tema", type:"button", className:"so", onclick:trocarTema }), el("button", { id:"bt-conta", type:"button", onclick:() => abrirConta() })));
+    el("div", { className:"pe" }, obra, busca, plano, el("button", { id:"bt-tema", type:"button", className:"so", onclick:trocarTema }), ajustes, el("button", { id:"bt-conta", type:"button", onclick:() => abrirConta() })));
   document.body.append(barra);
   pintarConta();
   verConta();
@@ -55,6 +59,93 @@ function casca(pagina) {
   pintar();
   ondular();
   for (const i of document.querySelectorAll("[data-i]")) i.replaceWith(icone(i.dataset.i));
+  exigirExtensao();
+}
+
+// ---- a animação dos passos, no jeito do navegador da pessoa: um cursor liga o modo do desenvolvedor, clica no botão de carregar,
+// cola o caminho na janela da pasta e a extensão aparece. É desenho (CSS), não imagem: segue o tema e o nome de cada botão
+function demoExtensao(x, edge, botao) {
+  const chave = () => el("i", { className:"chave" });
+  const final = x.pasta.split(/[\\/]/).filter(Boolean).slice(-2).join("\\");
+  const d = el("div", { className:"demo " + (edge ? "edge" : "cromo") },
+    el("div", { className:"jan" },
+      el("div", { className:"topo" }, el("i"), el("i"), el("i"), el("span", { className:"endereco" }, x.pagina)),
+      el("div", { className:"pag" },
+        el("b", { className:"tit" }, "Extensões"),
+        el("span", { className:"dev" }, "Modo do desenvolvedor", chave()),
+        el("span", { className:"carregar" }, botao),
+        el("div", { className:"ext" }, el("i", { className:"logo" }), el("span", {}, el("b", {}, "AI Dubber"), el("small", {}, "Pronta")), chave())),
+      el("div", { className:"pasta" },
+        el("b", {}, "Selecionar pasta"),
+        el("span", { className:"campo" }, el("span", { className:"digita" }, "…\\" + final)),
+        el("span", { className:"ok" }, "Selecionar pasta")),
+      el("i", { className:"cursor" })));
+  d.setAttribute("aria-hidden", "true");
+  return d;
+}
+
+// ---- a extensão é obrigatória: é ela que conta onde o vídeo está, e sem ela a voz sai do tempo
+// A janela não fecha enquanto a extensão não responder ao programa. Ela responde ao ser instalada, quando o navegador abre e na
+// página de conferência; quem a tinha antes desta versão já está anotado nesta janela (localStorage)
+let travaExtensao = null;
+async function exigirExtensao(sumiu = false) {
+  let x;
+  try { x = await (await fetch("/api/extensao")).json(); } catch (e) { return; }
+  if (x.vista === null && localStorage.getItem("extensao") === "1") return mandar("extensao", { vista:true }).catch(() => {});
+  if (x.vista || travaExtensao) return;
+  const d = travaExtensao = el("dialog", { id:"extensao", className:"suavemente" });
+  d.setAttribute("aria-labelledby", "x-titulo");
+  d.addEventListener("cancel", ev => ev.preventDefault());  // o Esc não fecha: sem a extensão, não dá para usar
+  const copiar = texto => el("button", { type:"button", className:"bt", textContent:"Copiar", onclick:async ev => {
+    const b = ev.currentTarget;
+    await navigator.clipboard.writeText(texto);
+    b.textContent = "Copiado";
+    setTimeout(() => { b.textContent = "Copiar"; }, 1500);
+  } });
+  const erro = el("p", { className:"aviso" });
+  erro.setAttribute("role", "alert");
+  const fazer = (nome, rotulo) => el("button", { type:"button", className:"bt forte grande", textContent:rotulo, onclick:() => { erro.textContent = ""; mandar(nome).catch(e => { erro.textContent = e.message; }); } });
+  let pagina;
+  const pintarTrava = () => {
+    pagina = x.pagina;
+    if (!pagina) return d.replaceChildren(el("h2", { id:"x-titulo" }, "Use o Chrome, o Edge, o Brave, o Opera ou o Vivaldi"),
+      el("p", {}, "O AI Dubber abre os vídeos no seu navegador padrão e precisa da extensão dele, que só existe para esses navegadores. Deixe um deles como navegador padrão do Windows e esta janela continua sozinha."),
+      erro, el("div", { className:"linha" }, fazer("padrao", "Escolher o navegador padrão")));
+    // cada navegador escreve e põe as coisas num lugar: o Edge chama o botão de outro jeito e põe o interruptor embaixo
+    const edge = x.nome === "Edge", botao = edge ? "Carregar sem pacote" : "Carregar sem compactação";
+    const abrir = el("button", { type:"button", className:"bt", textContent:"Abrir no " + x.nome, onclick:async () => {
+      erro.textContent = "";
+      try { await mandar("abrir_extensoes"); } catch (e) { erro.textContent = e.message; return; }
+      // o caminho já vai junto: na janela de escolher a pasta, é só colar
+      navigator.clipboard.writeText(x.pasta).then(() => avisarTela("Página aberta no " + x.nome + ". O caminho da pasta já está copiado para colar no passo 3."), () => {});
+    } });
+    d.replaceChildren(el("h2", { id:"x-titulo" }, "Adicione a extensão do AI Dubber"),
+      el("p", {}, (sumiu ? "A extensão não respondeu quando o vídeo abriu: ela pode ter sido removida ou desligada. " : "")
+        + "Ela conta ao programa, só neste computador, quando o vídeo toca, pausa ou pula, para a voz acompanhar certinho. Sem ela, o AI Dubber não funciona. Leva um minuto:"),
+      demoExtensao(x, edge, botao),
+      el("ol", { className:"passos-ext" },
+        el("li", {}, el("span", {}, "Abra a página de extensões do " + x.nome + ". ", el("span", { className:"nota" }, "Ou copie ", el("code", {}, x.pagina), " e cole na barra de endereço.")), abrir, copiar(x.pagina)),
+        el("li", {}, el("span", {}, "Ligue o “Modo do desenvolvedor”, " + (edge ? "embaixo, à esquerda." : "no alto, à direita."))),
+        el("li", {}, el("span", {}, `Clique em “${botao}”. Na janela que abrir, cole este caminho na barra de endereço e clique em “Selecionar pasta”: `, el("code", {}, x.pasta)), copiar(x.pasta))),
+      el("p", { className:"nota" }, "Já tinha adicionado? Clique em “Recarregar” nela e depois em “Conferir”. Esta janela fecha sozinha quando a extensão responder."),
+      erro, el("div", { className:"linha" }, fazer("conferir_extensao", "Conferir")));
+  };
+  pintarTrava();
+  document.body.append(d);
+  d.showModal();
+  d.querySelector(".linha .bt").focus();  // o botão principal, e não o primeiro “Copiar”
+  // a pessoa instala ou troca de navegador padrão com esta janela aberta: confere de novo a cada pouco
+  while (true) {
+    await new Promise(r => setTimeout(r, 1500));
+    try { x = await (await fetch("/api/extensao")).json(); } catch (e) { continue; }
+    if (x.vista) break;
+    if (x.pagina !== pagina) { pintarTrava(); d.querySelector(".linha .bt").focus(); }
+  }
+  d.close();
+  d.remove();
+  travaExtensao = null;
+  localStorage.setItem("extensao", "1");
+  avisarTela("Extensão conectada. Pode usar o AI Dubber.", { tipo:"bom" });
 }
 addEventListener("DOMContentLoaded", () => { for (const i of document.querySelectorAll("[data-i]")) i.replaceWith(icone(i.dataset.i)); });
 
@@ -461,10 +552,51 @@ async function traduzirAqui(nav) {
 }
 
 // ---- linha do tempo das falas
-function tira(caixa, falas, total, agulha) {
+// A faixa do vídeo desenhada como a onda de uma voz: colunas iguais, de ponta a ponta, e a altura de cada uma diz quanto se
+// fala naquele pedaço. falas: [início, fim, peso?]; sem peso, vale o tempo de fala. O que já passou fica na cor da voz (--p).
+// Com "ao", a faixa vira controle: mostra o tempo sob o mouse (e o que "dica" disser dele) e leva o vídeo ao ponto clicado
+function tira(caixa, falas, total, agulha, { ao = null, dica = null } = {}) {
   caixa.classList.toggle("vazia", !falas.length);
-  const blocos = () => falas.map(([a, b]) => { const s = el("s"); s.style.left = a / total * 100 + "%"; s.style.width = `max(1px, calc(${Math.min(100, (b - a) / total * 100)}% - 1px))`; return s; });
-  caixa.replaceChildren(el("div", {}, ...blocos()), el("div", { className:"feita" }, ...blocos()), ...(agulha ? [el("div", { className:"agulha" })] : []));
+  const desenhar = () => {
+    const n = Math.max(24, Math.floor((caixa.clientWidth || 600) / 5)), passo = total / n, peso = new Float64Array(n);  // 3 px de coluna e 2 de folga
+    for (const [a, b, w] of falas) {
+      const dens = (w ?? b - a) / Math.max(0.05, b - a);
+      for (let i = Math.max(0, Math.floor(a / passo)); i < Math.min(n, Math.ceil(b / passo)); i++)
+        peso[i] += Math.max(0, Math.min(b, (i + 1) * passo) - Math.max(a, i * passo)) * dens;
+    }
+    const cheios = [...peso].filter(Boolean).sort((x, y) => x - y), topo = cheios[Math.floor(cheios.length * .9)] || 1;  // uns poucos picos não achatam o resto
+    const colunas = () => [...peso].map(p => { const s = el("s"); if (p) s.style.height = Math.round(Math.min(1, .2 + .8 * p / topo) * 100) + "%"; else s.className = "zero"; return s; });
+    caixa.replaceChildren(el("div", { className:"onda" }, ...colunas()), el("div", { className:"onda feita" }, ...colunas()),
+      ...(ao ? [el("div", { className:"sombra" }), el("div", { className:"dica" })] : []), ...(agulha ? [el("div", { className:"agulha" })] : []));
+  };
+  desenhar();
+  if (!caixa.vigia) {  // a janela mudou de largura: refaz as colunas para continuarem do mesmo tamanho
+    let largura = caixa.clientWidth;
+    caixa.vigia = new ResizeObserver(() => { if (caixa.clientWidth !== largura) { largura = caixa.clientWidth; caixa.refazer(); } });
+    caixa.vigia.observe(caixa);
+  }
+  caixa.refazer = desenhar;
+  if (!ao) return;
+  caixa.classList.add("controle");
+  caixa.tabIndex = 0;
+  caixa.setAttribute("role", "slider");
+  caixa.setAttribute("aria-label", "Ponto do vídeo");
+  const borda = 8;  // a onda começa e acaba a 8 px das pontas (--e8), como a agulha
+  const fracao = ev => { const r = caixa.getBoundingClientRect(); return Math.min(1, Math.max(0, (ev.clientX - r.left - borda) / (r.width - 2 * borda))); };
+  caixa.onpointermove = ev => {
+    const f = fracao(ev), d = caixa.querySelector(".dica"), t = f * total, extra = dica ? dica(t) : "";
+    caixa.style.setProperty("--h", f);
+    d.replaceChildren(el("b", {}, dur(t)), ...(extra ? [el("span", {}, extra)] : []));
+    const meia = d.offsetWidth / 2, x = Math.min(caixa.clientWidth - meia, Math.max(meia, borda + f * (caixa.clientWidth - 2 * borda)));  // o balão não passa das pontas
+    d.style.left = x + "px";
+  };
+  caixa.onclick = ev => ao(fracao(ev) * total);
+  caixa.onkeydown = ev => {  // setas: 5 segundos para cada lado
+    const passo = { ArrowLeft:-5, ArrowRight:5 }[ev.key];
+    if (!passo) return;
+    ev.preventDefault();
+    ao(Math.min(total, Math.max(0, (+getComputedStyle(caixa).getPropertyValue("--p") || 0) * total + passo)));
+  };
 }
 
 // ---- comandos: um lugar só define nome, tecla e ação; a paleta, a ajuda e o teclado leem daqui
@@ -493,6 +625,7 @@ addEventListener("DOMContentLoaded", () => {
   for (const [t, n] of Object.entries(temas)) comando("Usar tema " + (t || "do Windows"), () => porTema(t), { ic:"tema", grupo:"Programa", palavras:"aparencia cor modo noturno " + n, quando:() => (localStorage.getItem("tema") || "") !== t });
   for (const liga of [true, false]) comando((liga ? "Ligar" : "Desligar") + " o fundo animado", () => porFundo(liga), { ic:"onda", grupo:"Programa", palavras:"animacao ondas", quando:() => fundoLigado() !== liga });
   comando("Abrir a pasta das dublagens", () => tentar(() => mandar("abrir")), { ic:"fora", grupo:"Programa", palavras:"arquivos explorer" });
+  comando("Abrir as configurações", () => abrirAjustes(), { ic:"ajustes", grupo:"Programa", palavras:"opcoes preferencias estatisticas privacidade" });
   comando("Ver os atalhos", () => abrirAjuda(), { tecla:"?", ic:"tecla", grupo:"Programa", palavras:"teclado ajuda" });
 });
 // ---- versão nova: avisa uma vez por janela, e só atualiza se a pessoa quiser
@@ -576,6 +709,37 @@ function abrirPaleta() {
   d.showModal();
   campo.focus();
   fetch("/api/lista").then(r => r.json()).then(l => { videosPaleta = l; if (d.open) d.desenhar(); }).catch(() => {});
+}
+// ---- configurações: o que antes ficava espalhado, num lugar só
+async function abrirAjustes() {
+  if (document.querySelector("dialog[open]")) return;
+  let est = null;
+  try { est = await (await fetch("/api/estatisticas")).json(); } catch (e) {}
+  const d = el("dialog", { id:"ajustes", className:"suavemente" });
+  d.setAttribute("aria-labelledby", "aj-titulo");
+  d.onclose = () => d.remove();
+  const caixa = (rotulo, nota, ligado, mudar) => {
+    const c = el("input", { type:"checkbox", checked:ligado });
+    c.onchange = () => mudar(c.checked, c);
+    return el("label", { className:"opcao" }, c, el("span", {}, el("b", {}, rotulo), ...(nota ? [el("small", {}, ...[].concat(nota))] : [])));
+  };
+  const tema = el("select", { id:"aj-tema" }, ...Object.entries(temas).map(([t, n]) => el("option", { value:t, textContent:n[0].toUpperCase() + n.slice(1), selected:(localStorage.getItem("tema") || "") === t })));
+  tema.onchange = () => porTema(tema.value);
+  const politica = el("a", { href:"https://github.com/girakk15/ai-dubber/blob/main/PRIVACIDADE.md", target:"_blank", textContent:"política de privacidade" });
+  d.append(el("h2", { id:"aj-titulo" }, "Configurações"),
+    el("label", { htmlFor:"aj-tema", className:"rotulo" }, "Tema"), tema,
+    caixa("Fundo animado", "As ondas atrás da tela.", fundoLigado(), liga => porFundo(liga)),
+    caixa("Atalhos de uma tecla só", "Como N para nova dublagem e T para o tema. O Ctrl K funciona sempre.", teclasLigadas(), liga => {
+      localStorage.setItem("teclas", liga ? "sim" : "nao"); document.documentElement.dataset.teclas = liga ? "sim" : "nao"; }),
+    ...(est ? [caixa("Ajudar a melhorar o AI Dubber",
+      ["Manda quando o programa abre e quando uma dublagem termina ou dá erro, com a versão e o plano. Nunca o seu e-mail, os vídeos ou os textos. Veja a ", politica, "."],
+      est.ligado, async (liga, c) => {
+        try { await mandar("estatisticas", { ligado:liga }); } catch (e) { c.checked = !liga; avisarTela(e.message, { tipo:"ruim" }); }
+      })] : []),
+    el("div", { className:"linha" }, el("button", { className:"bt", textContent:"Fechar", onclick:() => d.close() })));
+  d.onclick = e => { if (e.target === d) d.close(); };
+  document.body.append(d);
+  d.showModal();
 }
 function abrirAjuda() {
   $("ajuda")?.remove();

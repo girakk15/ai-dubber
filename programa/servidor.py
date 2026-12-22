@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import threading
 import time
 import traceback
@@ -16,6 +17,7 @@ from pathlib import Path
 import area
 import atualizador
 import conta
+import estatisticas
 import janela
 import lugares
 import midia
@@ -102,6 +104,10 @@ class Sessao:
                 if self.rel is rel and rel.apagar:
                     self._limpar()
                 elif self.rel is rel:
+                    if isinstance(ex, plano.Limite):
+                        estatisticas.registrar("limite")
+                    else:  # só o tipo do erro e onde: a mensagem pode ter nomes de arquivo
+                        estatisticas.registrar("erro", fase=self.estado["fase"], etapa=self.estado["etapa"], erro=type(ex).__name__)
                     self._avisar({"log": traceback.format_exc()})
                     self.mudar(fase="erro", erro=str(ex)[:400] or type(ex).__name__, trad=None, limite=isinstance(ex, plano.Limite))
         threading.Thread(target=alvo, daemon=True).start()
@@ -151,15 +157,16 @@ class Sessao:
     def _destino(idioma):
         return idioma if idioma in tx.IDIOMAS and idioma not in vz.SEM_VOZ else "pt-BR"
 
-    def vozes(self, idioma):
+    def vozes(self, idioma, qualidade=None):
         idioma = self._destino(idioma)
         p = self.proj or {"pessoas": [{"id": 0, "hz": None, "parte": 1}], "categoria": None}
+        grupos = {"pesos": vz.PESOS, "indicado": vz.peso_indicado(qualidade)}  # leves, moderadas, pesadas, e a que este PC aguenta bem
         if plano.limitado():
-            listas = {str(q["id"]): sorted((dict(v, trancada=v["id"] != plano.VOZ) for v in vz.recomendar(idioma, q, p["categoria"])),
+            listas = {str(q["id"]): sorted((dict(v, trancada=v["id"] != plano.VOZ) for v in vz.recomendar(idioma, q, p["categoria"], qualidade)),
                                            key=lambda v: v["trancada"]) for q in p["pessoas"]}
-            return {"pessoas": listas, "elenco": {k: plano.VOZ for k in listas}}
-        return {"pessoas": {str(q["id"]): vz.recomendar(idioma, q, p["categoria"]) for q in p["pessoas"]},
-                "elenco": {str(k): v for k, v in vz.escolher_elenco(idioma, p["pessoas"], p["categoria"]).items()}}
+            return {"pessoas": listas, "elenco": {k: plano.VOZ for k in listas}, **grupos}
+        return {"pessoas": {str(q["id"]): vz.recomendar(idioma, q, p["categoria"], qualidade) for q in p["pessoas"]},
+                "elenco": {str(k): v for k, v in vz.escolher_elenco(idioma, p["pessoas"], p["categoria"], qualidade).items()}, **grupos}
 
     def dublar(self, d):
         if not self.proj or self.trabalhando() or self.estado["fase"] == "traducao":
@@ -167,8 +174,8 @@ class Sessao:
         plano.conferir(self.proj["id"])
         idioma = self._destino(d.get("idioma"))
         nivel = vl.escolher_nivel(d.get("qualidade"))
-        validas = {v["id"]: v["genero"] for v in vz.catalogo(idioma)}
-        elenco = vz.escolher_elenco(idioma, self.proj["pessoas"], self.proj["categoria"])
+        validas = {v["id"]: v["genero"] for v in vz.catalogo(idioma) if vl.cabe(v["motor"])}  # pesada sem memória não vale
+        elenco = vz.escolher_elenco(idioma, self.proj["pessoas"], self.proj["categoria"], nivel)
         if plano.limitado():
             if any(v != plano.VOZ for v in (d.get("elenco") or {}).values()):
                 raise ValueError("Essa voz é só para assinantes.")
@@ -187,6 +194,8 @@ class Sessao:
         def f(rel):
             res = motor.dublar(proj, op, rel, self._pedir_traducao)
             plano.contar(proj["id"])
+            estatisticas.registrar("dublou", minutos=round(proj["duracao"] / 60) if proj.get("duracao") else None, idioma=idioma,
+                                   qualidade=nivel, tradutor=op["tradutor"], pessoas=len(proj["pessoas"]))
             self.mudar(fase="pronto", resultado=res)
         self._rodar(f)
 
@@ -364,7 +373,11 @@ class Sessao:
             SOM.menos = janela.da_frente() or SOM.menos  # se a pessoa pedir só a voz no meio, esta janela continua com som
             SOM.soltar()
         # sem o tempo, o YouTube voltaria para onde a pessoa parou; a marca no fim é para a extensão reconhecer a página
-        janela.abrir(f"https://www.youtube.com/watch?v={vid}&t=0s#dublador={PORTA}")
+        try:
+            t = max(0, min(86400, int(float(d.get("t") or 0))))  # clicou numa fala antes de abrir o vídeo: começa nela
+        except (TypeError, ValueError):
+            t = 0
+        janela.abrir(f"https://www.youtube.com/watch?v={vid}&t={t}s#dublador={PORTA}")
 
     def som(self, d):
         """A tela avisa quando o navegador deve ficar sem som e quando pode voltar."""
@@ -411,48 +424,147 @@ class Sessao:
         conta.cancelar()
         return conta.situacao()
 
+    def estatisticas(self, d):
+        estatisticas.ligar(bool(d.get("ligado")))
+        return estatisticas.situacao()
+
     def aba(self, d):
         """A extensão conta o que a aba do vídeo está fazendo."""
+        marcar_extensao(True)
         if "confirmar" in d:  # é mesmo a aba que o botão “Assistir” acabou de abrir?
             vid, quando = getattr(self, "abriu", ("", 0))
             return {"ok": bool(vid) and d["confirmar"] == vid and time.time() - quando < 60}
         try:
-            midia.OUVINTE.receber(d)
+            pulo = midia.OUVINTE.receber(d)
         except (KeyError, TypeError):
             raise ValueError("Aviso inválido.")
+        return {"ok": True, "pular": pulo} if pulo is not None else None
+
+    def pular(self, d):
+        """A tela pede para o vídeo ir a um ponto: clique no roteiro ou na faixa. Quem muda o vídeo é a extensão."""
+        try:
+            pos = float(d.get("pos"))
+        except (TypeError, ValueError):
+            raise ValueError("Ponto inválido.")
+        if not 0 <= pos < 86400:
+            raise ValueError("Ponto inválido.")
+        if not midia.OUVINTE.pular(pos):
+            raise ValueError("Abra o vídeo pelo botão “Assistir no YouTube” para pular pelo roteiro.")
+
+
+    def extensao(self, d):
+        """A tela conta o que sabe da extensão: sumiu (o vídeo do botão tocou sem ela) ou já existia antes desta versão."""
+        marcar_extensao(bool(d.get("vista")))
+
+    def conferir_extensao(self, d):
+        """Abre no navegador da pessoa a página que a extensão, se estiver lá, responde."""
+        janela.abrir(f"http://127.0.0.1:{PORTA}/conferir-extensao")
+
+    def abrir_extensoes(self, d):
+        """Abre a página de extensões no navegador da pessoa. Um site não pode abrir essa página, mas o próprio navegador,
+        chamado com ela, abre (numa aba nova, se ele já estiver aberto)."""
+        nome, pagina = EXTENSOES.get(janela.navegador(), (None, None))
+        caminho = janela.caminho_do_navegador()
+        if not pagina or not caminho:
+            raise ValueError("Não achei o seu navegador. Copie o endereço e abra nele.")
+        subprocess.Popen([caminho, pagina], creationflags=motor.NO_WINDOW)
+
+    def padrao(self, d):
+        """Abre a tela do Windows onde se escolhe o navegador padrão."""
+        if os.name == "nt":
+            os.startfile("ms-settings:defaultapps")
 
 
 SESSAO = Sessao()
 PORTA = 0  # preenchida ao iniciar
-COMANDOS = {"preparar", "dublar", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar"}
-EXTENSOES = {"brave.exe": "brave://extensions", "msedge.exe": "edge://extensions", "chrome.exe": "chrome://extensions",
-             "opera.exe": "opera://extensions", "vivaldi.exe": "vivaldi://extensions"}
+COMANDOS = {"preparar", "dublar", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "pular", "extensao", "conferir_extensao", "abrir_extensoes", "padrao", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar", "estatisticas"}
+# os navegadores que aceitam a extensão: nome e página de extensões. O Edge desenha a página do jeito dele (veja comum.js)
+EXTENSOES = {"brave.exe": ("Brave", "brave://extensions"), "msedge.exe": ("Edge", "edge://extensions"), "chrome.exe": ("Chrome", "chrome://extensions"),
+             "opera.exe": ("Opera", "opera://extensions"), "vivaldi.exe": ("Vivaldi", "vivaldi://extensions")}
 CHATS = {"gpt": "https://chatgpt.com/?q=", "claude": "https://claude.ai/new?q="}
 _trava_amostra = threading.Lock()
 
 
+_copiada = False
+
+
 def pasta_da_extensao():
+    global _copiada
     if not lugares.LOJA:
         return APP_DIR / "extensao"
     copia = lugares.DADOS / "extensao"  # a pasta de um programa da loja é fechada para a pessoa
-    shutil.copytree(APP_DIR / "extensao", copia, dirs_exist_ok=True)
+    if not _copiada:
+        shutil.copytree(APP_DIR / "extensao", copia, dirs_exist_ok=True)
+        _copiada = True
     return copia
+
+
+_trava_original = threading.Lock()
+
+
+def original(pasta):
+    """O texto no idioma do vídeo, com os tempos, para o roteiro. As dublagens de antes da 1.2.3 não guardaram: busca a
+    transcrição no YouTube uma vez, do mesmo jeito que ao dublar, e guarda na pasta."""
+    arq, inf = pasta / "original.srt", pasta / "info.json"
+    with _trava_original:
+        info = json.loads(inf.read_text(encoding="utf-8"))
+        if not arq.is_file():
+            destino = next((k for k, v in tx.IDIOMAS.items() if v == info.get("idioma")), "pt-BR")
+            try:
+                proj = transcricao.preparar(info["url"], destino, Relator(lambda _: None), lambda _: None)
+            except RuntimeError as ex:
+                raise ValueError(str(ex))
+            arq.write_text(motor.texto_srt(proj["falas"], "orig"), encoding="utf-8")
+            info["origem"] = motor.nome_do_idioma(proj["origem"])
+            inf.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"idioma": info.get("origem") or "", "srt": arq.read_text(encoding="utf-8")}
+
+
+# A extensão é obrigatória: sem ela, as telas ficam fechadas. Fica guardado se ela já respondeu, porque ela só fala quando o
+# navegador abre, é instalada ou abre um vídeo pelo botão. None = esta versão ainda não sabe (a tela pode saber de antes)
+_EXT = lugares.DADOS / "extensao.json"
+_trava_ext = threading.Lock()
+
+
+def extensao_vista():
+    try:
+        return bool(json.loads(_EXT.read_text(encoding="utf-8"))["vista"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def marcar_extensao(vista):
+    with _trava_ext:
+        if extensao_vista() is vista:
+            return
+        try:
+            _EXT.parent.mkdir(parents=True, exist_ok=True)
+            _EXT.write_text(json.dumps({"vista": vista}), encoding="utf-8")
+        except OSError:
+            pass
 
 
 def amostra(vid, idioma, qualidade):
     nivel = vl.escolher_nivel(qualidade)
     if idioma not in vz.FRASE or vid not in {v["id"] for v in vz.catalogo(idioma)}:
         raise ValueError("Voz desconhecida.")
-    nome = f"{vid}_{idioma}_{nivel}.wav"
+    voz = vz.voz_por_id(vid, idioma)
+    if voz["motor"] != "supertonic":
+        nivel = None  # a qualidade só muda as vozes Supertonic
+    nome = f"{vid}_{idioma}_{nivel}.wav" if nivel else f"{vid}_{idioma}.wav"
     pronta = APP_DIR / "amostras" / nome  # as em português já vêm gravadas: comparar vozes é na hora
     if pronta.exists():
         return pronta.read_bytes()
+    falta = vl.falta_baixar(voz)
+    if falta > 400e6:  # só para ouvir, não vale baixar as vozes pesadas inteiras
+        raise ValueError(f"Para ouvir {voz['nome']} neste idioma, é preciso baixar {falta / 1e9:.1f} GB. "
+                         "Ouça em português ou duble com ela: o download acontece uma vez só.")
     texto = vz.frase(vid, idioma)
     marca = hashlib.sha1(texto.encode("utf-8")).hexdigest()[:8]  # trocou a frase, a gravação guardada não vale mais
-    arq = TEMP_DIR / "amostras" / f"{vid}_{idioma}_{nivel}_{marca}.wav"
+    arq = TEMP_DIR / "amostras" / f"{nome[:-4]}_{marca}.wav"
     with _trava_amostra:
         if not arq.exists():
-            a = motor.acabamento(vl.carregar().falar(texto, vz.voz_por_id(vid, idioma), idioma, vl.NIVEIS[nivel]["passos"]))
+            a = motor.acabamento(vl.carregar(voz).falar(texto, voz, idioma, vl.NIVEIS[nivel or "boa"]["passos"]))
             arq.parent.mkdir(parents=True, exist_ok=True)
             tmp = arq.with_suffix(".parte")
             with wave.open(str(tmp), "wb") as w:
@@ -513,6 +625,8 @@ class _Handler(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(tam) or b"{}")
             self._json(getattr(SESSAO, nome)(d) or {"ok": True})
         except ValueError as ex:
+            if isinstance(ex, plano.Limite):
+                estatisticas.registrar("limite")
             self._json({"erro": str(ex), **({"limite": True} if isinstance(ex, plano.Limite) else {})}, 400)
         except Exception as ex:
             self._json({"erro": f"{type(ex).__name__}: {ex}"[:300]}, 500)
@@ -540,11 +654,13 @@ class _Handler(BaseHTTPRequestHandler):
             if caminho == "/api/tocando":
                 return self._tocando()
             if caminho == "/api/extensao":
-                exe = janela.navegador()
-                return self._json({"pasta": str(pasta_da_extensao()), "pagina": EXTENSOES.get(exe)})
+                nome, pagina = EXTENSOES.get(janela.navegador(), (None, None))
+                return self._json({"pasta": str(pasta_da_extensao()), "nome": nome, "pagina": pagina, "vista": extensao_vista()})
             if caminho == "/api/pedaco":
                 pasta = SESSAO._pasta_da_lista(q.get("d"))
                 return self._enviar(midia.pedaco(pasta, int(q.get("n", 0)), float(q.get("vel", 1))), "application/octet-stream", extra={"X-Taxa": str(midia.TAXA)})
+            if caminho == "/api/original":
+                return self._json(original(SESSAO._pasta_da_lista(q.get("d"))))
             if caminho == "/api/lista":
                 return self._json(motor.lista_dublados())
             if caminho == "/api/previa":
@@ -557,6 +673,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(atualizador.situacao())
             if caminho == "/api/conta":
                 return self._json(conta.situacao())
+            if caminho == "/api/estatisticas":
+                return self._json(estatisticas.situacao())
             if caminho == "/api/plano":
                 return self._json(plano.situacao())
             if caminho == "/api/idiomas":
@@ -564,7 +682,7 @@ class _Handler(BaseHTTPRequestHandler):
             if caminho == "/api/qualidades":
                 return self._json(dict(vl.lista_niveis(), sem_voz=sorted(vz.SEM_VOZ)))
             if caminho == "/api/vozes":
-                return self._json(SESSAO.vozes(q.get("idioma")))
+                return self._json(SESSAO.vozes(q.get("idioma"), q.get("qualidade")))
             if caminho == "/api/pedido":
                 return self._json({"texto": SESSAO.pedido(int(q.get("parte", 0)))})
             if caminho == "/api/amostra":
@@ -576,7 +694,7 @@ class _Handler(BaseHTTPRequestHandler):
         except Exception as ex:
             return self._json({"erro": f"{type(ex).__name__}: {ex}"[:300]}, 502)
         raiz = WEB_DIR
-        rel = {"/": "index.html"}.get(caminho, caminho.lstrip("/"))
+        rel = {"/": "index.html", "/conferir-extensao": "conferir.html"}.get(caminho, caminho.lstrip("/"))
         if caminho.startswith("/dublados/"):
             raiz, rel = SAIDA_DIR, caminho[len("/dublados/"):]
         arq = (raiz / rel).resolve()

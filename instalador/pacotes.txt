@@ -1,6 +1,7 @@
 # versões exatas do que vai no instalador (Python 3.14, Windows 64 bits)
 PyYAML==6.0.5 --hash=sha256:141dbb7ddd9207ca020721adc8e4ab8ace1e05303a9c92d0d22f1a40201d30e1
 ctranslate2==4.9.4 --hash=sha256:caf07d0d429999cf4886668eda2110e32b2f68f3b8dd656132029ff97f9b3633
+espeakng-loader==0.2.4 --hash=sha256:41f1e08ac9deda2efd1ea9de0b81dab9f5ae3c4b24284f76533d0a7b1dd7abd7
 flatbuffers==26.12.11 --hash=sha256:d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3
 msvc_runtime==14.51.36231 --hash=sha256:55a017355394fa78f87dbab6967cf2131398671ca0a77f8c97dadfc6c6f3de38
 numpy==2.5.5 --hash=sha256:20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710

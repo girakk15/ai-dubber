@@ -102,6 +102,7 @@ def _aberto():
 def main():
     import atualizador
     import conta
+    import estatisticas
     import servidor
     import silencio
     marca = _aberto()  # noqa: F841 - guardada enquanto o programa roda
@@ -111,6 +112,7 @@ def main():
     porta = servidor.iniciar()
     atualizador.ao_abrir()
     conta.ao_abrir()
+    estatisticas.registrar("abriu")
     silencio.devolver_pendente()
     if not porta:
         raise SystemExit("Nenhuma porta livre para abrir o programa.")

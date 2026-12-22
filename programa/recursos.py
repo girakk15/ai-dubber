@@ -70,6 +70,40 @@ _VOZES = {
         ("voice_styles/F4.json", "F4.json", "c2fa764c1225a76dfc3e2c73e8aa4f70d9ee48793860eb34c295fff01c2e032b", 291808),
         ("voice_styles/F5.json", "F5.json", "45966e73316415626cf41a7d1c6f3b4c70dbc1ba2bee5c1978ef0ce33244fc8d", 291479),
     ]),
+    # Kokoro: o modelo em ONNX e a lista de símbolos (do repositório original), mais o estilo de cada voz brasileira
+    "kokoro": (_HF, [
+        ("onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/onnx/model.onnx", "model.onnx",
+         "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb", 325532232),
+        ("hexgrad/Kokoro-82M/resolve/f3ff3571791e39611d31c381e3a41a3af07b4987/config.json", "config.json",
+         "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f", 2351),
+        *((f"onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/{v}.bin", f"{v}.bin", sha, 522240)
+          for v, sha in (("pf_dora", "3da7b5b2d91847ebf5646f57631af6ececae3c29a89cd300f06edf9aa6cfe9ee"),
+                         ("pm_alex", "0175c753f59c54e7fd5a995bedef0c5ff2fb67e0043dd3dcb2ae74ec2acbeb2a"),
+                         ("pm_santa", "8b012db3185778afe2e45a62cbad69db73021774fe68dda634bcc748a982eede"))),
+    ]),
+    # Piper: cada voz é um modelo separado, baixado só quando alguém a usa
+    **{f"piper-{v}": (_HF + f"rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/pt/pt_BR/{v}/medium/", [
+        (f"pt_BR-{v}-medium.onnx", f"{v}.onnx", sha, 63221984),
+        (f"pt_BR-{v}-medium.onnx.json", f"{v}.json", sha_cfg, tam_cfg),
+    ]) for v, sha, sha_cfg, tam_cfg in (
+        ("cadu", "d5a662e3f606d5a49dd29ba9ce90c304ae45dd9543f8b0c773bcb0de282499de", "28c27ae86debf5e304176c5be533bbb3a483e456f42272eeb7dbfede48dae741", 6256),
+        ("edresson", "823497d58c9af5972a5008a5aed25c25d73e6ad31413342a73993803967c0c6a", "44b9910549f9530e924049b8ef659d73f9d2f9ab50fd3a0b220c4a8736030652", 6349),
+        ("faber", "75e913eb463db0b6ac7ddf68d3e4c9ac19ace36dc3b710a81039b448352b8ffc", "6b6801319e5a70aa4d75c63343515f55d1cd671ecd1ac511586bc16216812261", 6257),
+        ("jeff", "82ddcdb01a0342f078bd89ce2815eda27185818d15e15f06fb9a72ac3bce94e1", "8dc6e33760a02bc217ae83f8a8ede973c08b0e46c240f48f7f9fb9f0dbe45e0b", 6256),
+    )},
+    # Qwen3-TTS 0.6B CustomVoice para processador (talker em 8 bits) e o decodificador de som, de outro repositório
+    "qwen": (_HF + "NeuralCodecs/", [
+        *(("Qwen3-TTS-12Hz-0.6B-CustomVoice-ONNX/resolve/f865f95b480b775c9e276bd0b8e77b3f8538b208/cpu_int8/" + a, a, sha, tam) for a, sha, tam in (
+            ("config.json", "a4e85a5dee76ed62271224e6c87468216834feb176af525df2456ba51789f863", 3424),
+            ("vocab.json", "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910", 2776833),
+            ("merges.txt", "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3", 1671839),
+            ("codec_embed.onnx", "12174b6c06b391e370612f608b2bd60251dfe57232c6002bcb6e8b32697d91f7", 12584726),
+            ("code_predictor.onnx", "e7112c61464d60ece5e40f348e7b515e24d3e1e8250f09da89b060ba24069572", 580795611),
+            ("talker.onnx", "d7c7f2106cffb5300991595f221af0d71efec9eaafa4473fbf52ccdcfe3cf7e9", 516580991),
+            ("text_embed.onnx", "4234f533a14943d5f355ab32aa2f270683ef4561bf66a0f4f9a674525a28988c", 1269848639))),
+        ("Qwen3-TTS-12Hz-Codec-ONNX/resolve/14285f34133ca914aa7c474c9cdf1b4f5533967b/vocoder.onnx", "vocoder.onnx",
+         "7120782e9c92ee2cf5a9f7a950d3bd6d6b5b0d9156b8a1c060a100e627a8e10f", 457907805),
+    ]),
     # tradutor reserva (inglês para português)
     "opus": (_HF + "gabrielsmash/opus-mt-tc-big-en-pt-ct2-int8/resolve/a5c120fb8f4be9de1305ada4196e99a914aa6b5e/", [
         ("model.bin", "model.bin", "5c2b607d9f0c00e935a00a497aa4c523225288697fbca57ddb7f9ee96fe80006", 235625373),
@@ -79,6 +113,11 @@ _VOZES = {
         ("target.spm", "target.spm", "b3cf20ccd4e48a89882cfdba157c05fa1cd71a6b69517dfc80e3a34d387ea91f", 824855),
     ]),
 }
+
+
+def tamanho_voz(nome):
+    """Bytes que ainda faltam baixar para essa voz."""
+    return sum(tam for _, a, _, tam in _VOZES[nome][1] if not ((PASTA / nome / a).is_file() and (PASTA / nome / a).stat().st_size == tam))
 
 
 def tem_voz(nome):

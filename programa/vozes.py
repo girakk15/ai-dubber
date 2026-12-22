@@ -1,21 +1,49 @@
 # -*- coding: utf-8 -*-
-"""Catálogo das vozes do PC e as estrelinhas (o quanto cada voz combina com a pessoa e o vídeo)."""
+"""Catálogo das vozes do PC e as estrelinhas (o quanto cada voz combina com a pessoa, o vídeo e este PC)."""
 import math
 
+import voz_local as vl
+from voz_qwen import IDIOMAS as _QWEN_FALA
+
+_SO_BR = {"pt-BR"}
 # tom = altura média da voz em Hz, medida nas amostras. estilo: calma, clara, animada, firme, proxima
-_NATURAIS = [  # Supertonic 3. O nome em português é só deste programa; "arquivo" é a voz original
-    ("bruno", "Bruno", "M1", "m", 133, "Animada e segura", {"animada", "clara", "proxima"}),
-    ("otavio", "Otávio", "M2", "m", 91, "Grave, calma e séria", {"calma", "firme"}),
-    ("caio", "Caio", "M3", "m", 104, "Grave, de ritmo ágil", {"firme", "clara"}),
-    ("renato", "Renato", "M4", "m", 119, "Tom médio", {"clara", "proxima"}),
-    ("heitor", "Heitor", "M5", "m", 89, "A mais grave", {"calma", "firme"}),
-    ("helena", "Helena", "F1", "f", 193, "Calma e firme", {"calma", "firme", "clara"}),
-    ("bia", "Bia", "F2", "f", 216, "Alegre e jovem", {"animada", "proxima"}),
-    ("clara", "Clara", "F3", "f", 172, "Um pouco mais grave", {"clara", "firme"}),
-    ("livia", "Lívia", "F4", "f", 193, "Tom médio, de ritmo ágil", {"clara", "proxima"}),
-    ("marta", "Marta", "F5", "f", 167, "A mais grave delas", {"calma", "firme"}),
+# (id, nome, motor, arquivo, genero, tom, desc, estilo, idiomas; None = todos os do motor)
+_VOZES = [
+    # Supertonic 3. O nome em português é só deste programa; "arquivo" é a voz original
+    ("bruno", "Bruno", "supertonic", "M1", "m", 133, "Animada e segura", {"animada", "clara", "proxima"}, None),
+    ("otavio", "Otávio", "supertonic", "M2", "m", 91, "Grave, calma e séria", {"calma", "firme"}, None),
+    ("caio", "Caio", "supertonic", "M3", "m", 104, "Grave, de ritmo ágil", {"firme", "clara"}, None),
+    ("renato", "Renato", "supertonic", "M4", "m", 119, "Tom médio", {"clara", "proxima"}, None),
+    ("heitor", "Heitor", "supertonic", "M5", "m", 89, "A mais grave", {"calma", "firme"}, None),
+    ("helena", "Helena", "supertonic", "F1", "f", 193, "Calma e firme", {"calma", "firme", "clara"}, None),
+    ("bia", "Bia", "supertonic", "F2", "f", 216, "Alegre e jovem", {"animada", "proxima"}, None),
+    ("clara", "Clara", "supertonic", "F3", "f", 172, "Um pouco mais grave", {"clara", "firme"}, None),
+    ("livia", "Lívia", "supertonic", "F4", "f", 193, "Tom médio, de ritmo ágil", {"clara", "proxima"}, None),
+    ("marta", "Marta", "supertonic", "F5", "f", 167, "A mais grave delas", {"calma", "firme"}, None),
+    # Kokoro: as três vozes brasileiras dele
+    ("dora", "Dora", "kokoro", "pf_dora", "f", 175, "Natural e tranquila", {"calma", "clara", "proxima"}, _SO_BR),
+    ("alex", "Alex", "kokoro", "pm_alex", "m", 135, "Natural, de conversa", {"clara", "proxima"}, _SO_BR),
+    ("noel", "Noel", "kokoro", "pm_santa", "m", 145, "Calorosa, de Papai Noel", {"animada", "proxima"}, _SO_BR),
+    # Piper: mais simples e um pouco robóticas, mas rodam em qualquer PC
+    ("cadu", "Cadu", "piper", "cadu", "m", 140, "Simples e direta", {"clara", "firme"}, _SO_BR),
+    ("edu", "Edu", "piper", "edresson", "m", 150, "Simples, de leitura", {"clara", "calma"}, _SO_BR),
+    ("fabiana", "Fabiana", "piper", "faber", "f", 182, "Simples e clara", {"clara"}, _SO_BR),
+    ("jeferson", "Jeferson", "piper", "jeff", "m", 150, "Simples, tom médio", {"clara"}, _SO_BR),
+    # Qwen3-TTS: falam vários idiomas, mas cada uma nasceu em outra língua e pode ter sotaque
+    ("raul", "Raul", "qwen", "ryan", "m", 121, "Firme e expressiva. Original em inglês", {"animada", "firme"}, _QWEN_FALA),
+    ("igor", "Igor", "qwen", "aiden", "m", 125, "Clara e jovem. Original em inglês", {"clara", "proxima"}, _QWEN_FALA),
+    ("fausto", "Fausto", "qwen", "uncle_fu", "m", 91, "Grave e madura. Original em chinês", {"calma", "firme"}, _QWEN_FALA),
+    ("erico", "Érico", "qwen", "eric", "m", 160, "Animada. Original em chinês", {"animada", "proxima"}, _QWEN_FALA),
+    ("diego", "Diego", "qwen", "dylan", "m", 150, "Jovem e solta. Original em chinês", {"animada", "proxima"}, _QWEN_FALA),
+    ("viviane", "Viviane", "qwen", "vivian", "f", 240, "Viva e clara. Original em chinês", {"animada", "clara"}, _QWEN_FALA),
+    ("serena", "Serena", "qwen", "serena", "f", 230, "Suave e calma. Original em chinês", {"calma", "proxima"}, _QWEN_FALA),
+    ("ana", "Ana", "qwen", "ono_anna", "f", 250, "Leve e alegre. Original em japonês", {"animada", "proxima"}, _QWEN_FALA),
+    ("sofia", "Sofia", "qwen", "sohee", "f", 260, "Doce e próxima. Original em coreano", {"proxima", "calma"}, _QWEN_FALA),
 ]
-SEM_VOZ = {"zh", "pt-PT"}  # nenhuma das vozes livres fala chinês, e o português delas é o do Brasil
+SEM_VOZ = {"zh", "pt-PT"}  # o chinês só teria as vozes pesadas, e o português de todas é o do Brasil
+PESOS = {"leve": "Leves", "moderado": "Moderadas", "pesado": "Pesadas"}
+_QUALIDADE = {"supertonic": 0.0, "kokoro": -0.2, "qwen": -0.5, "piper": -1.0}  # o quanto cada família soa natural
+_AJUSTE = {"jeferson": -0.4}  # a mais difícil de entender no teste
 
 FRASE = {
     "pt-BR": "Oi! É assim que eu vou soar no seu vídeo. Tranquilo, sem pressa, como numa conversa de verdade.",
@@ -52,6 +80,34 @@ FALAS = {  # voz -> (filme, {idioma: fala})
                                           "en": "Roads? Where we're going, we don't need roads."}),
     "heitor": ("O Senhor dos Anéis", {"pt-BR": "Um mago nunca se atrasa. Nem se adianta. Ele chega exatamente quando pretende.",
                                       "en": "A wizard is never late. Nor is he early. He arrives precisely when he means to."}),
+    "dora": ("Alice no País das Maravilhas", {"pt-BR": "Não adianta voltar para ontem, porque naquela época eu era outra pessoa.",
+                                              "en": "It's no use going back to yesterday, because I was a different person then."}),
+    "alex": ("Clube da Luta", {"pt-BR": "A primeira regra do Clube da Luta é: você não fala sobre o Clube da Luta.",
+                               "en": "The first rule of Fight Club is: you do not talk about Fight Club."}),
+    "noel": ("Esqueceram de Mim", {"pt-BR": "Feliz Natal, seu animal imundo. E um feliz Ano Novo!",
+                                   "en": "Merry Christmas, ya filthy animal. And a Happy New Year!"}),
+    "cadu": ("Star Wars", {"pt-BR": "Que a Força esteja com você. Sempre.", "en": "May the Force be with you. Always."}),
+    "edu": ("Matrix", {"pt-BR": "Você toma a pílula azul e a história acaba. Você acorda na sua cama e acredita no que quiser.",
+                       "en": "You take the blue pill, the story ends. You wake up in your bed and believe whatever you want to believe."}),
+    "fabiana": ("Mary Poppins", {"pt-BR": "Em todo trabalho que precisa ser feito, existe um elemento de diversão.",
+                                 "en": "In every job that must be done, there is an element of fun."}),
+    "jeferson": ("Gladiador", {"pt-BR": "O que fazemos em vida ecoa na eternidade.", "en": "What we do in life echoes in eternity."}),
+    "raul": ("Rocky Balboa", {"pt-BR": "Não importa o quanto você bate, e sim o quanto aguenta apanhar e continuar seguindo em frente.",
+                              "en": "It ain't about how hard you hit. It's about how hard you can get hit and keep moving forward."}),
+    "igor": ("Coração Valente", {"pt-BR": "Eles podem tirar as nossas vidas, mas nunca vão tirar a nossa liberdade!",
+                                 "en": "They may take our lives, but they'll never take our freedom!"}),
+    "fausto": ("Homem-Aranha", {"pt-BR": "Com grandes poderes vêm grandes responsabilidades.", "en": "With great power comes great responsibility."}),
+    "erico": ("Kung Fu Panda", {"pt-BR": "Ontem é história, amanhã é um mistério, mas hoje é uma dádiva. Por isso se chama presente.",
+                                "en": "Yesterday is history, tomorrow is a mystery, but today is a gift. That is why it is called the present."}),
+    "diego": ("O Rei Leão", {"pt-BR": "Você é meu filho e o único rei verdadeiro. Lembre-se de quem você é.",
+                             "en": "You are my son, and the one true king. Remember who you are."}),
+    "viviane": ("Jerry Maguire", {"pt-BR": "Fica quieto. Você me ganhou no olá.", "en": "Just shut up. You had me at hello."}),
+    "serena": ("O Diabo Veste Prada", {"pt-BR": "Por favor, mova-se o mais devagar possível. Você sabe o quanto isso me encanta.",
+                                       "en": "By all means, move at a glacial pace. You know how that thrills me."}),
+    "ana": ("A Viagem de Chihiro", {"pt-BR": "Quem você conhece, nunca esquece de verdade. Só não consegue lembrar.",
+                                    "en": "Once you've met someone you never really forget them. It just takes a while for your memories to return."}),
+    "sofia": ("Ratatouille", {"pt-BR": "Qualquer um pode cozinhar, mas só os destemidos podem ser grandes.",
+                              "en": "Anyone can cook, but only the fearless can be great."}),
 }
 
 
@@ -74,8 +130,9 @@ _TEMAS = {  # categoria do YouTube -> estilos que combinam, e como explicar isso
 def catalogo(idioma):
     if idioma in SEM_VOZ:
         return []
-    return [{"id": i, "nome": n, "arquivo": a, "genero": g, "tom": t, "desc": d, "estilo": e}
-            for i, n, a, g, t, d, e in _NATURAIS]
+    return [{"id": i, "nome": n, "motor": m, "arquivo": a, "genero": g, "tom": t, "desc": d, "estilo": e,
+             "peso": vl.MOTORES[m]["peso"], "familia": vl.MOTORES[m]["nome"]}
+            for i, n, m, a, g, t, d, e, fala in _VOZES if fala is None or idioma in fala]
 
 
 def voz_por_id(vid, idioma):
@@ -105,12 +162,34 @@ def _nota(v, pessoa, categoria):
     return nota, motivos
 
 
-def recomendar(idioma, pessoa=None, categoria=None):
-    """Vozes do idioma, da que mais combina para a que menos combina, com 1 a 5 estrelas."""
-    itens = []
+def _no_pc(v, pc):
+    """Desconto pelo PC: voz lenta demais aqui, ou memória que não dá. Devolve (desconto, motivo)."""
+    if not pc["memoria"].get(v["motor"], True):
+        return 3.0, "pouca memória neste PC"
+    vezes = pc["min10"][v["motor"]] / 10  # minutos de trabalho para cada minuto de fala
+    if vezes <= 0.6:
+        return 0.0, "rápida neste PC" if v["peso"] == "leve" else ""
+    return min(2.5, (vezes - 0.6) * 0.8), "lenta neste PC" if vezes > 1.2 else ""
+
+
+def situacao_pc(nivel=None):
+    """O que este PC aguenta: minutos para 10 de fala em cada família, e se a memória dá."""
+    return {"min10": {m: round(10 / vl.velocidade(vl.chave(m, nivel)), 1) for m in vl.MOTORES},
+            "memoria": {m: vl.cabe(m) for m in vl.MOTORES}}
+
+
+def recomendar(idioma, pessoa=None, categoria=None, nivel=None):
+    """Vozes do idioma, da que mais combina para a que menos combina (com o vídeo e com o PC), com 1 a 5 estrelas."""
+    pc, itens = situacao_pc(nivel), []
     for v in catalogo(idioma):
         nota, motivos = _nota(v, pessoa, categoria)
-        itens.append({"id": v["id"], "nome": v["nome"], "genero": v["genero"], "desc": v["desc"],
+        desconto, porque = _no_pc(v, pc)
+        nota += _QUALIDADE[v["motor"]] + _AJUSTE.get(v["id"], 0) - desconto
+        if porque:  # o aviso de lentidão vem antes dos elogios
+            motivos.insert(0 if desconto else len(motivos), porque)
+        falta = vl.falta_baixar(v)
+        itens.append({"id": v["id"], "nome": v["nome"], "genero": v["genero"], "desc": v["desc"], "motor": v["motor"],
+                      "familia": v["familia"], "peso": v["peso"], "min10": pc["min10"][v["motor"]], "baixar_mb": round(falta / 1e6),
                       "nota": round(nota, 2), "motivo": ", ".join(motivos[:2])})
     itens.sort(key=lambda i: -i["nota"])
     for i in itens:  # a melhor do idioma vale 5; as outras caem conforme a distância
@@ -118,11 +197,21 @@ def recomendar(idioma, pessoa=None, categoria=None):
     return itens
 
 
-def escolher_elenco(idioma, pessoas, categoria=None):
-    """Uma voz diferente para cada pessoa; quem fala mais escolhe primeiro."""
+def peso_indicado(nivel=None):
+    """O grupo mais pesado que este PC roda sem fazer esperar demais (até 1,5 minuto de trabalho por minuto de fala)."""
+    pc = situacao_pc(nivel)
+    for peso, motores in (("pesado", ["qwen"]), ("moderado", ["supertonic", "kokoro"])):
+        if any(pc["memoria"][m] and pc["min10"][m] <= 15 for m in motores):
+            return peso
+    return "leve"
+
+
+def escolher_elenco(idioma, pessoas, categoria=None, nivel=None):
+    """Uma voz diferente para cada pessoa; quem fala mais escolhe primeiro.
+    Sozinho, o programa só escolhe vozes já baixadas (ou as Supertonic, as de sempre): nunca começa um download grande sem a pessoa pedir."""
     usadas, elenco = set(), {}
     for p in sorted(pessoas, key=lambda p: -p.get("parte", 0)):
-        lista = recomendar(idioma, p, categoria)
+        lista = [v for v in recomendar(idioma, p, categoria, nivel) if v["motor"] == "supertonic" or not v["baixar_mb"]]
         v = ([v for v in lista if v["id"] not in usadas] or lista)[0]
         usadas.add(v["id"])
         elenco[p["id"]] = v["id"]

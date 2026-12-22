@@ -16,8 +16,10 @@ async function tratar(m, aba) {
   }
   const g = await chrome.storage.session.get(["aba", "porta"]);
   if (g.aba !== aba.id) return { minha:false };
-  if (m.estado) await avisar(g.porta, { ...m.estado, aba:aba.id });
-  return { minha:true };
+  if (!m.estado) return { minha:true };
+  // a resposta do programa pode trazer o ponto para onde o vídeo deve ir (a pessoa clicou no roteiro)
+  const r = await avisar(g.porta, { ...m.estado, aba:aba.id, versao:chrome.runtime.getManifest().version });
+  return { minha:true, pular:r.pular };
 }
 chrome.runtime.onMessage.addListener((m, de, responder) => {
   if (!de.tab) return;
@@ -30,7 +32,7 @@ chrome.tabs.onRemoved.addListener(async id => {
   await chrome.storage.session.remove("aba");
   avisar(g.porta, { aba:id, t:Date.now(), fechada:true });
 });
-// avisa a tela do Dublador que a extensão está pronta
-const ola = () => { for (let p = 8865; p < 8870; p++) avisar(p, { ola:true }); };
+// avisa o programa que a extensão está pronta (as portas são as do programa)
+const ola = () => { for (let p = 8865; p < 8900; p++) avisar(p, { ola:true }); };
 chrome.runtime.onInstalled.addListener(ola);
 chrome.runtime.onStartup.addListener(ola);

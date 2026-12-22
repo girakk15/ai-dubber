@@ -1,4 +1,4 @@
-// O vídeo toca no site do YouTube. O Windows (ou a extensão, para quem tem) conta a posição e a voz segue daqui.
+// O vídeo toca no site do YouTube. A extensão conta a posição da página aberta pelo botão; nas outras, quem conta é o Windows. A voz segue daqui.
 const pasta = new URLSearchParams(location.search).get("d") || "";
 const base = "/dublados/" + encodeURIComponent(pasta) + "/";
 const PEDACO = 20;
@@ -10,8 +10,7 @@ try { Object.assign(mem, JSON.parse(localStorage.getItem(memoria))); } catch (e)
 const lembrar = () => localStorage.setItem(memoria, JSON.stringify(mem));
 
 let original = localStorage.getItem("original") !== "nao";  // ouvir o som do vídeo junto com a voz; o volume dele é o do YouTube
-const mem2 = { extensao:localStorage.getItem("extensao") === "1", pagina:null };  // pagina: a de extensões do navegador da pessoa, se ele aceita a nossa
-let prova = 0;        // quando o botão abriu uma página que a extensão, se existir, tem que reconhecer
+let prova = 0;        // quando o botão abriu uma página que a extensão tem que reconhecer
 let aberto = 0;       // quando o vídeo foi aberto pelo botão (0 = ainda não foi)
 let mudo = false;     // o navegador está sem som, a pedido desta tela
 let tocou = 0;        // última vez em que o vídeo, ou um anúncio dele, estava tocando
@@ -19,6 +18,9 @@ let ligado = 0;       // quando a voz foi ligada
 let achou = false;    // a página nova já apareceu tocando
 let anuncioDesde = 0; // começo do que parece ser um anúncio no lugar do vídeo
 let info = null, falas = [], candidato = null;
+let lista = [];       // as falas mostradas no roteiro: as dubladas (falas) ou as do idioma do vídeo
+let ultimaAba = null; // o que a extensão contou por último da página aberta pelo botão
+let inicio = 0;       // de onde o vídeo aberto pelo botão começou (clicar numa fala antes de abrir começa nela)
 // Web Audio, e não <audio>: um <audio> viraria "o que está tocando" no Windows no lugar do YouTube
 let velAntes = 1;     // última velocidade com o vídeo tocando
 let ctx = null, ganho = null, toca = null, fora = 0;
@@ -136,10 +138,9 @@ async function trocarDeVideo(d) {
 }
 function ler(d) {
   candidato = null;
+  ultimaAba = d.aba;
   $("este").hidden = true;
-  if (d.extensao) temExtensao();
-  else if (!mem2.extensao) oferecer();
-  $("instalar").hidden = mem2.extensao || !mem2.pagina;
+  if (d.extensao) prova = 0;
   if (!aberto) {
     // título traduzido, na primeira vez: parece ser este, mas quem confirma é a pessoa
     const talvez = d.sessoes.map(avaliar).find(x => x.s.tocando && x.serve);
@@ -157,7 +158,7 @@ function ler(d) {
   if (achado && !achou) {
     // só vale a página que acabou de abrir, que começa do zero; o mesmo vídeo já aberto em outra aba está mais adiante
     const passou = (performance.now() - aberto) / 1000;
-    if (achado.s.tocando && (achado.s.pos < passou + 2 || passou > 15)) achou = true;
+    if (achado.s.tocando && (Math.abs(achado.s.pos - inicio) < passou + 2 || passou > 15)) achou = true;
     else { parar(); legenda(null); return estado("Abrindo o vídeo", "Se ele não começar sozinho, dê play no YouTube."); }
   }
   if (!achado) {
@@ -185,42 +186,16 @@ function ler(d) {
   anuncioDesde = 0;
   if (!s.tocando || !(s.vel > 0)) return pausado(s.pos, velAntes);
   tocou = performance.now();
-  // o vídeo do botão está tocando e só o Windows contou: a extensão foi removida, desligada ou nunca existiu
+  // o vídeo do botão está tocando e só o Windows contou: a extensão foi removida ou desligada. Sem ela, a tela fecha até ela voltar
   if (prova && !d.extensao && performance.now() - prova > 8000) semExtensao();
   tocar(s, FOLGA.windows);
 }
 
-// ---- a extensão está no navegador? Só dá para saber quando ela fala com o programa
-function temExtensao() {
-  prova = 0;
-  if (mem2.extensao) return;
-  mem2.extensao = true;
-  localStorage.setItem("extensao", "1");
-  localStorage.removeItem("extensao-nunca");  // se um dia ela parar, vale avisar de novo
-  sessionStorage.removeItem("extensao-depois");
-  if (!$("extensao").open) return;
-  $("extensao").close();
-  avisarTela("Extensão conectada. Ela vale a partir do próximo “Assistir no YouTube”.", { tipo:"bom" });
-}
 function semExtensao() {
   prova = 0;
-  mem2.parou = mem2.extensao;
-  mem2.extensao = false;
   localStorage.setItem("extensao", "0");
+  mandar("extensao", { vista:false }).then(() => exigirExtensao(true)).catch(() => {});
 }
-function oferecer() {
-  if (!mem2.pagina || localStorage.getItem("extensao-nunca") || sessionStorage.getItem("extensao-depois") || document.querySelector("dialog[open]")) return;
-  mostrarExtensao();
-}
-function mostrarExtensao() {
-  $("x-texto").textContent = (mem2.parou ? "A extensão parou de responder: ela pode ter sido removida ou desligada. " : "")
-    + "Com ela, a voz acompanha o vídeo com mais precisão e continua mesmo com o YouTube mudo. Sem ela, a dublagem funciona, mas pode sair um pouco do tempo.";
-  sessionStorage.setItem("extensao-depois", "1");  // sozinho, só volta quando o programa for aberto de novo
-  $("extensao").showModal();
-}
-$("x-depois").onclick = () => $("extensao").close();
-$("x-nunca").onclick = () => { localStorage.setItem("extensao-nunca", "1"); $("extensao").close(); };
-$("instalar").onclick = mostrarExtensao;
 function seguirAba(a) {
   const calar = (t, x) => { parar(); legenda(null); estado(t, x); };
   if (a.fechada) return calar("Vídeo fechado", "Clique em “Assistir no YouTube” para ver de novo.");
@@ -290,8 +265,8 @@ function legenda(t) {  // marca no roteiro a fala da vez e anda na linha do temp
     $("faixa").style.setProperty("--p", Math.min(1, v / fimDoVideo()));
     $("t-agora").textContent = dur(Math.floor(v));
   }
-  const i = v == null ? -1 : falas.findLastIndex(f => f.ini <= v);
-  const li = i >= 0 && v <= falas[i].fim + 1.5 ? $("roteiro").children[i] : null;
+  const i = v == null ? -1 : lista.findLastIndex(f => f.ini <= v);
+  const li = i >= 0 && v <= lista[i].fim + 1.5 ? $("roteiro").children[i] : null;
   $("roteiro").classList.toggle("andando", !!li);
   if (li === naVez) return;
   if (naVez) { naVez.classList.remove("vez"); naVez.removeAttribute("aria-current"); }
@@ -299,11 +274,120 @@ function legenda(t) {  // marca no roteiro a fala da vez e anda na linha do temp
   if (!li) return;
   li.classList.add("vez");
   li.setAttribute("aria-current", "true");
-  // se a pessoa rolou o texto para ler, espera antes de puxar de volta
-  if (performance.now() - mexeu > 6000) $("roteiro").scrollTo({ top:li.offsetTop - $("roteiro").clientHeight * .38, behavior:parado.matches ? "auto" : "smooth" });
+  // se a pessoa rolou o texto para ler ou está buscando, espera antes de puxar de volta
+  if (performance.now() - mexeu > 6000 && !$("procura").value) $("roteiro").scrollTo({ top:li.offsetTop - $("roteiro").clientHeight * .38, behavior:parado.matches ? "auto" : "smooth" });
 }
 const fimDoVideo = () => Math.max(info ? info.duracao : 0, falas.length ? falas.at(-1).fim : 0) || 1;
 for (const e of ["wheel", "pointerdown", "keydown"]) $("roteiro").addEventListener(e, () => { mexeu = performance.now(); }, { passive:true });
+
+// ---- o roteiro como controle: cada fala e cada palavra levam o vídeo até ela
+const curto = nome => (nome || "").replace(/\s*\(.*\)$/, "");  // “Português (Brasil)” vira “Português”
+function mostrarRoteiro(nova) {
+  lista = nova;
+  naVez = null;
+  $("roteiro").replaceChildren(...lista.map((f, n) => {
+    // cada palavra guarda onde começa no texto: o tempo dela é estimado pela posição dentro da fala
+    const palavras = [];
+    for (const m of f.txt.matchAll(/(\S+)(\s*)/g)) palavras.push(Object.assign(el("span", {}, m[1]), { o:m.index }), m[2]);
+    const ir = el("button", { type:"button", className:"ir", title:"Ir para " + dur(f.ini) }, icone("play"), dur(f.ini));
+    return Object.assign(el("li", {}, ir, el("span", { className:"fala" }, el("mark", {}, ...palavras))), { n });
+  }));
+  procurar(false);
+}
+function recado(texto) { lista = []; naVez = null; $("roteiro").replaceChildren(el("li", { className:"recado" }, texto)); procurar(false); }
+$("roteiro").addEventListener("click", ev => {
+  if (!getSelection().isCollapsed) return;  // estava selecionando um trecho para copiar
+  const li = ev.target.closest("li"), f = li && lista[li.n];
+  if (!f) return;
+  const p = ev.target.closest(".fala span");
+  pularPara(p ? f.ini + (f.fim - f.ini) * p.o / f.txt.length : f.ini);
+});
+// t é o tempo do roteiro; o vídeo está mem.atraso adiante. Volta um tiquinho para não cortar o começo da fala
+async function pularPara(t) {
+  const pos = Math.max(0, t + mem.atraso - 0.15);
+  if (!info) return;
+  const a = ultimaAba;
+  if (!a || a.fechada || a.video !== info.id) return assistir(info.id, pos);  // o vídeo ainda não está aberto pelo botão: abre já ali
+  if (!a.versao) return avisarTela("Para pular pelo roteiro, atualize a extensão: na página de extensões do navegador, clique em “Recarregar” no AI Dubber.", { tipo:"ruim" });
+  legenda(pos);  // a marca já anda; a voz vem com o próximo aviso da extensão
+  tentar(() => mandar("pular", { pos }));
+}
+// as duas versões do roteiro: a dublada e a do idioma do vídeo, que vem do programa na primeira vez
+let textoOriginal = null;
+async function trocarRoteiro(qual) {
+  for (const b of [$("aba-dub"), $("aba-orig")]) b.setAttribute("aria-selected", String(b.id === "aba-" + qual));
+  if (qual === "dub") return mostrarRoteiro(falas);
+  if (textoOriginal) return mostrarRoteiro(textoOriginal);
+  recado("Buscando o texto original no YouTube…");
+  try {
+    const r = await fetch("/api/original?d=" + encodeURIComponent(pasta)), j = await r.json();
+    if (!r.ok) throw new Error(j.erro || "Não deu para buscar o texto original.");
+    textoOriginal = lerSrt(j.srt);
+    if (j.idioma) $("aba-orig").textContent = curto(j.idioma);
+  } catch (e) {
+    if ($("aba-orig").getAttribute("aria-selected") === "true") recado(e.message || "Não deu para buscar o texto original.");
+    return;
+  }
+  if ($("aba-orig").getAttribute("aria-selected") === "true") mostrarRoteiro(textoOriginal);
+}
+$("aba-dub").onclick = () => trocarRoteiro("dub");
+$("aba-orig").onclick = () => trocarRoteiro("orig");
+$("copiar").onclick = () => tentar(async () => {
+  if (!lista.length) return;
+  await navigator.clipboard.writeText(lista.map(f => f.txt).join("\n"));
+  avisarTela(`Roteiro ${$("aba-orig").getAttribute("aria-selected") === "true" ? "original" : "dublado"} copiado.`, { tipo:"bom" });
+});
+// ---- busca: marca no texto, sem mexer nele (CSS Highlight), e anda de resultado em resultado
+let achados = [], atual = -1;
+const dobrar = s => s.split("").map(c => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()[0] || c).join("");  // sem acento e sem maiúscula, letra por letra
+function procurar(irAoPrimeiro = true) {
+  const q = dobrar($("procura").value.trim());
+  achados = [];
+  if (q) for (const li of $("roteiro").children) {
+    const mark = li.querySelector("mark");
+    if (!mark) continue;
+    const nos = [], texto = [];
+    const andar = document.createTreeWalker(mark, NodeFilter.SHOW_TEXT);
+    for (let no; (no = andar.nextNode());) { nos.push([no, texto.join("").length]); texto.push(no.data); }
+    const tudo = dobrar(texto.join(""));
+    const ponto = k => { const [no, base] = nos.findLast(([, b]) => b <= k); return [no, k - base]; };
+    for (let k = tudo.indexOf(q); k >= 0; k = tudo.indexOf(q, k + q.length)) {
+      const r = new Range();
+      r.setStart(...ponto(k));
+      const [no, fim] = ponto(k + q.length - 1);
+      r.setEnd(no, fim + 1);
+      achados.push({ li, r });
+    }
+  }
+  CSS.highlights.set("achado", new Highlight(...achados.map(a => a.r)));
+  atual = -1;
+  if (irAoPrimeiro && achados.length) {
+    // o primeiro resultado a partir da fala da vez, para não jogar a pessoa para o começo
+    const daVez = naVez ? naVez.n : 0;
+    irAchado(Math.max(0, achados.findIndex(a => a.li.n >= daVez)));
+  } else contarAchados();
+}
+function contarAchados() {
+  CSS.highlights.set("achado-atual", new Highlight(...(atual >= 0 ? [achados[atual].r] : [])));
+  $("achados").textContent = !$("procura").value.trim() ? "" : !achados.length ? "Nada" : atual >= 0 ? `${atual + 1} de ${achados.length}` : String(achados.length);
+  $("ant").disabled = $("prox").disabled = !achados.length;
+}
+function irAchado(k) {
+  if (!achados.length) return;
+  atual = (k + achados.length) % achados.length;
+  contarAchados();
+  const li = achados[atual].li;
+  mexeu = performance.now();
+  $("roteiro").scrollTo({ top:li.offsetTop - $("roteiro").clientHeight * .38, behavior:parado.matches ? "auto" : "smooth" });
+}
+$("procura").oninput = () => procurar();
+$("procura").onkeydown = ev => {
+  if (ev.key === "Enter") { ev.preventDefault(); irAchado(atual + (ev.shiftKey ? -1 : 1)); }
+  else if (ev.key === "Escape" && $("procura").value) { ev.preventDefault(); ev.stopPropagation(); $("procura").value = ""; procurar(); }
+};
+$("ant").onclick = () => irAchado(atual - 1);
+$("prox").onclick = () => irAchado(atual + 1);
+contarAchados();
 
 // ---- controles
 async function ligar() {
@@ -337,18 +421,19 @@ $("ligar").onclick = () => {
   ligar();
 };
 // um clique só: liga a voz e abre sempre uma página nova, do começo
-async function assistir(id) {
+async function assistir(id, t = 0) {
   if (!ctx) ligar();
   prova = 0;
+  inicio = Math.floor(t);
   parar();
-  legenda(null);
-  pegar(0, 1).catch(() => {});  // o começo já fica carregado, para a voz entrar junto
+  legenda(t || null);
+  pegar(Math.max(0, Math.floor((inicio - mem.atraso) / PEDACO)), 1).catch(() => {});  // o começo já fica carregado, para a voz entrar junto
   achou = false;
   aberto = tocou = performance.now();
   anuncioDesde = 0;
   mudo = !original;  // o programa já cala o navegador ao abrir o vídeo
   $("ligar").hidden = false;
-  try { await mandar("video", { id, dur:mem.dur, mudo }); prova = performance.now(); } catch (e) { aberto = 0; mudo = false; deuErro(e); }
+  try { await mandar("video", { id, dur:mem.dur, mudo, t:inicio }); prova = performance.now(); } catch (e) { aberto = 0; mudo = false; deuErro(e); }
 }
 $("este").onclick = () => { if (candidato) { mem.titulo = candidato.titulo; mem.dur = candidato.dur; lembrar(); entrar(); } };
 $("volume").value = mem.volume;
@@ -373,23 +458,15 @@ function mudaAtraso(d) {
 $("menos").onclick = () => mudaAtraso(-0.2);
 $("mais").onclick = () => mudaAtraso(+0.2);
 
-fetch("/api/extensao").then(r => r.json()).then(x => {
-  mem2.pagina = x.pagina;
-  $("pagina").textContent = x.pagina;
-  $("pasta").textContent = x.pasta;
-}).catch(() => {});
-for (const b of document.querySelectorAll("[data-copia]")) b.onclick = async () => {
-  await navigator.clipboard.writeText($(b.dataset.copia).textContent);
-  b.textContent = "Copiado";
-  setTimeout(() => { b.textContent = "Copiar"; }, 1500);
-};
-
 comando("Assistir no YouTube", () => $("abrir").click(), { tecla:"A", ic:"play", quando:() => !$("abrir").disabled });
 comando("Ligar ou desligar a voz", () => $("ligar").click(), { tecla:"L", quando:() => !$("ligar").hidden });
 comando("Ligar ou desligar o som original", () => $("original").click(), { tecla:"S", palavras:"mudo youtube volume" });
 comando("Adiantar a voz", () => mudaAtraso(-0.2), { tecla:"[", ic:"troca" });
 comando("Atrasar a voz", () => mudaAtraso(+0.2), { tecla:"]", ic:"troca" });
-comando("Adicionar a extensão", mostrarExtensao, { palavras:"navegador sincronia chrome edge brave", quando:() => !$("instalar").hidden });
+comando("Buscar no roteiro", () => { $("procura").focus(); $("procura").select(); }, { tecla:"Ctrl F", ic:"busca", palavras:"procurar palavra legenda texto" });
+comando("Copiar o roteiro inteiro", () => $("copiar").click(), { ic:"copiar", palavras:"legenda texto transcricao" });
+comando("Ver o roteiro original", () => trocarRoteiro("orig"), { palavras:"legenda idioma ingles transcricao", quando:() => $("aba-orig").getAttribute("aria-selected") !== "true" });
+comando("Ver o roteiro dublado", () => trocarRoteiro("dub"), { palavras:"legenda portugues", quando:() => $("aba-dub").getAttribute("aria-selected") !== "true" });
 comando("Trocar a voz", () => $("vozes").click(), { tecla:"V", quando:() => !$("vozes").hidden });
 
 (async () => {
@@ -401,12 +478,14 @@ comando("Trocar a voz", () => $("vozes").click(), { tecla:"V", quando:() => !$("
     document.title = $("titulo").textContent = i.titulo;
     $("detalhe").textContent = [i.canal, i.idioma, i.vozes && i.vozes.length ? "voz " + i.vozes.join(" e ") : ""].filter(Boolean).join(", ");
     if (i.id) { $("capa").src = capaDe(i.id); $("capa").hidden = false; }
-    $("roteiro").replaceChildren(...falas.map(f => el("li", {}, el("small", {}, dur(f.ini)), el("span", {}, el("mark", {}, f.txt)))));
+    $("aba-dub").textContent = curto(i.idioma) || "Dublado";
+    if (i.origem) $("aba-orig").textContent = curto(i.origem);
+    mostrarRoteiro(falas);
     $("abrir").onclick = () => assistir(i.id);
     $("abrir").disabled = false;
     mudaAtraso(0);
     info = i;
-    tira($("faixa"), falas.map(f => [f.ini, f.fim]), fimDoVideo(), true);
+    tira($("faixa"), falas.map(f => [f.ini, f.fim, f.txt.length]), fimDoVideo(), true, { ao:pularPara, dica:t => { const f = falas.findLast(f => f.ini <= t); return f && t - f.fim < 4 ? f.txt : ""; } });
     $("t-fim").textContent = dur(fimDoVideo());
     await verConta();
     parcial();

@@ -101,6 +101,7 @@ main > section > h2 { font-size:var(--f24); letter-spacing:-.02em; } main > sect
 /* ---- vozes, como a lista do programa: cartão com canto 12 e folga 4, itens com canto 8 */
 .vozes { list-style:none; display:grid; grid-template-columns:repeat(2, 1fr); gap:var(--e2) var(--e12); margin:var(--e24) 0 0; padding:var(--e4); }
 .vozes li { display:flex; align-items:center; gap:var(--e12); padding:var(--e8) var(--e8) var(--e8) var(--e16); border-radius:var(--c8); transition:background-color .12s; } .vozes li:hover { background:var(--leve); }
+.vozes li.grupo { grid-column:1 / -1; display:block; padding:var(--e16) var(--e16) var(--e4); } .vozes li.grupo:first-child { padding-top:var(--e8); } .vozes li.grupo:hover { background:none; } .vozes li.grupo b { display:block; } .vozes li.grupo small { font-size:var(--f13); }
 .vozes li > span { flex:1; display:grid; } .vozes small { color:var(--suave); font-size:var(--f14); }
 .ouvir { width:44px; padding:0; } .ouvir.toca { background:var(--voz); color:var(--na-voz); border-color:var(--voz); }
 .barras { display:flex; gap:3px; align-items:center; height:16px; } .barras i { width:3px; height:100%; border-radius:2px; background:currentColor; animation:fala .7s ease-in-out infinite alternate; } .barras i:nth-child(2) { animation-delay:-.4s; } .barras i:nth-child(3) { animation-delay:-.2s; } @keyframes fala { from { transform:scaleY(.25); } }

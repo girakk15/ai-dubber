@@ -1,9 +1,9 @@
 # Política de privacidade do AI Dubber
 
-Última atualização: 21 de dezembro de 2026.
+Última atualização: 22 de dezembro de 2026.
 Responsável: Girakk. Contato: aidubber.app@gmail.com
 
-O AI Dubber funciona no seu computador. Os vídeos que você dubla, os textos traduzidos e as vozes geradas não são enviados ao responsável pelo programa. Ele não tem anúncios e não coleta estatísticas de uso.
+O AI Dubber funciona no seu computador. Os vídeos que você dubla, os textos traduzidos e as vozes geradas não são enviados ao responsável pelo programa. Ele não tem anúncios. Para sabermos quantas pessoas usam o programa e onde ele falha, ele manda estatísticas de uso anônimas, que você pode desligar.
 
 ## Sua conta
 
@@ -14,6 +14,18 @@ Para assinar, você entra com o seu e-mail e um código enviado a ele. Guardamos
 - o plano, se a assinatura está ativa e até quando ela vale.
 
 Usamos esses dados só para entrar na conta, liberar a assinatura e responder a você. Eles ficam no Supabase, com servidores em São Paulo. O plano grátis funciona sem conta.
+
+## Estatísticas de uso
+
+Se a opção “Ajudar a melhorar o AI Dubber” estiver ligada, em Configurações, o programa manda ao Supabase:
+
+- um número sorteado no seu computador, que não tem ligação com a sua conta nem com o seu e-mail;
+- quando o programa abre (uma vez por dia), quando uma dublagem termina e quando dá erro ou o limite do plano grátis é atingido;
+- a versão do programa, se veio do instalador ou da Microsoft Store, o plano (grátis, teste ou assinatura) e a versão do Windows;
+- numa dublagem: a duração do vídeo em minutos, o idioma, a qualidade da voz, o tipo de tradução e quantas pessoas falam;
+- num erro: o tipo do erro e a etapa em que ele aconteceu.
+
+Nunca vão o seu e-mail, o vídeo, o título, o canal, os textos ou os nomes de arquivos. A opção vem ligada. Ao desligar, nada mais é mandado e o número do computador é apagado. Usamos esses dados só para melhorar o programa e os guardamos por até dois anos.
 
 ## Pagamentos
 
@@ -42,7 +54,7 @@ Essas informações são usadas na hora e não saem do computador.
 Como em qualquer acesso à internet, estes serviços recebem o seu endereço IP e seguem as próprias políticas:
 
 - **YouTube (Google):** recebe o endereço do vídeo, para informar o título, a capa e a transcrição.
-- **Supabase:** guarda a sua conta. O programa confere a assinatura ao abrir e a cada 6 horas.
+- **Supabase:** guarda a sua conta e as estatísticas de uso. O programa confere a assinatura ao abrir e a cada 6 horas.
 - **Mercado Pago:** recebe os pagamentos.
 - **Gmail (Google):** envia o código de acesso ao seu e-mail.
 - **Hugging Face e GitHub:** de onde são baixadas as vozes, os modelos e as versões novas do programa. O logo do e-mail também vem do GitHub.
