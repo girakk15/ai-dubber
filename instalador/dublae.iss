@@ -4,6 +4,15 @@ AppId={{6D0B6C1E-3B0B-4B57-9E0C-5C7D7A6B21F4}
 AppName=AI Dubber
 AppVersion={#Versao}
 AppPublisher=AI Dubber
+AppPublisherURL=https://girakk15.github.io/ai-dubber/
+AppSupportURL=https://github.com/girakk15/ai-dubber/issues
+AppUpdatesURL=https://github.com/girakk15/ai-dubber/releases
+AppCopyright=© AI Dubber
+; o que aparece em Propriedades > Detalhes do instalador
+VersionInfoVersion={#Versao}
+VersionInfoProductName=AI Dubber
+VersionInfoCompany=AI Dubber
+VersionInfoDescription=Instalador do AI Dubber
 DefaultDirName={localappdata}\Programs\AI Dubber
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -17,12 +26,27 @@ OutputDir=saida
 OutputBaseFilename=AI-Dubber-{#Versao}-instalador
 Compression=lzma2/max
 SolidCompression=yes
-WizardStyle=modern
+; a cara do programa: segue o tema claro/escuro do Windows, com a lateral escura das fitas e a logo no canto (desenhadas por visual\desenhar.py)
+WizardStyle=modern dynamic windows11 hidebevels
+WizardBackColor=#ffffff
+WizardBackColorDynamicDark=#101216
+WizardImageFile=visual\lateral-*.png
+WizardImageFileDynamicDark=visual\lateral-*.png
+WizardSmallImageFile=visual\canto-*.png
+WizardSmallImageFileDynamicDark=visual\canto-*.png
+DisableWelcomePage=no
 CloseApplications=force
 RestartApplications=no
 
 [Languages]
 Name: "br"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Messages]
+WelcomeLabel1=Instalar o AI Dubber
+WelcomeLabel2=Isto instala o [name/ver] só para você, sem pedir senha de administrador.%n%nAs suas dublagens ficam guardadas no seu computador.
+FinishedHeadingLabel=Tudo pronto
+FinishedLabelNoIcons=O AI Dubber foi instalado no seu computador.
+FinishedLabel=O AI Dubber foi instalado no seu computador. Você encontra ele no menu Iniciar.
 
 [Tasks]
 Name: "atalho"; Description: "{cm:CreateDesktopIcon}"
