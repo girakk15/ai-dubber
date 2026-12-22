@@ -11,8 +11,8 @@
 <script src="/comum.js"></script>
 <style>
   main { max-width:880px; }
-  /* início: só o link. O resto fica numa linha que abre para quem quiser mudar */
-  #t-inicio { max-width:680px; margin:0 auto; padding-top:clamp(var(--e16), 13vh, 150px); } #t-inicio h1 { text-align:center; font-size:var(--f36); line-height:1.2; }
+  /* início: a pergunta e a caixa do link, sozinhas no alto. As opções ficam numa linha que abre; o plano mora na barra; os recentes vêm bem abaixo */
+  #t-inicio { max-width:680px; margin:0 auto; padding-top:clamp(var(--e16), 16vh, 180px); } #t-inicio h1 { text-align:center; font-size:var(--f36); line-height:1.2; }
   /* canto 20 e folga 8: o botão “Dublar” fica com 12, o canto de todo botão */
   .colar { margin-top:var(--e32); padding:var(--e8); border:1px solid var(--borda); border-radius:var(--c20); background:var(--folha); box-shadow:var(--sombra-leve); transition:border-color .12s, box-shadow .12s; }
   .colar:has(#entrada:focus) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao), var(--sombra-leve); }
@@ -23,13 +23,13 @@
   #previa { margin-top:var(--e8); padding:var(--e16) var(--e12) var(--e12); border-top:1px solid var(--linha); animation:abre .24s var(--sai); }
   @keyframes abre { from { opacity:0; transform:translateY(-6px); } }
   #previa h2 { font-size:var(--f16); } #previa img { width:112px; }
-  #mais { margin-top:var(--e24); } #mais > summary { margin:0 auto; min-height:44px; padding:0 var(--e12); border-radius:var(--c12); } #mais > summary:hover { background:var(--leve); }
+  #mais { margin-top:var(--e16); } #mais > summary { margin:0 auto; min-height:40px; padding:0 var(--e12); border-radius:var(--c12); font-size:var(--f14); font-weight:500; } #mais > summary:hover { background:var(--leve); }
   .linhas { display:grid; margin-top:var(--e8); padding:var(--e4) var(--e24); animation:abre .2s var(--sai); } .linhas > div { display:grid; grid-template-columns:1fr minmax(0, 320px); gap:var(--e4) var(--e24); align-items:center; padding:var(--e16) 0; } .linhas > div + div { border-top:1px solid var(--linha); }
   .linhas label { font-weight:600; } .linhas .nota { margin-top:var(--e2); font-size:var(--f14); line-height:1.45; }
   .com-link :is(#recentes, #primeiros) { display:none; }  /* com o vídeo escolhido, só falta dublar */
   .opcoes { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:var(--e24); margin-top:var(--e24); }
   .campo .nota { font-size:var(--f13); line-height:1.4; }
-  #recentes { margin-top:var(--e48); } #recentes header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--e8); }
+  #recentes { margin-top:clamp(var(--e48), 12vh, 120px); } #recentes header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--e8); }
   #recentes h2 { font-size:var(--f14); font-weight:600; color:var(--suave); }
   #recentes .grade { grid-template-columns:1fr; gap:var(--e2); } #recentes .item a { display:flex; align-items:center; gap:var(--e16); padding:var(--e8); margin:0 calc(-1 * var(--e8)); border-radius:var(--c12); transition:background-color .12s; } #recentes .item a:hover { background:var(--leve); } #recentes .item a:hover b { text-decoration:none; } #recentes .capa { flex:none; width:104px; margin:0; } #recentes b { flex:1; } #recentes .tempo { color:var(--suave); font-size:var(--f14); font-variant-numeric:tabular-nums; }
   #recentes header a { font-size:var(--f14); font-weight:600; text-decoration:none; } #recentes header a:hover { text-decoration:underline; }
@@ -78,7 +78,6 @@
     <div class="colar"><div class="entra"><label class="de-onde" for="entrada"><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5.5" fill="#f03"/><path d="M11.2 5.7v8.600L18.500 10z" fill="#fff"/></svg><svg class="elo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.540.54l3-3a5 5 0 0 0-7.070-7.070l-1.720 1.710"/><path d="M14 11a5 5 0 0 0-7.540-.54l-3 3a5 5 0 0 0 7.070 7.070l1.710-1.710"/></svg></label><input id="entrada" type="text" placeholder="Cole o link do YouTube" autocomplete="off" spellcheck="false" aria-describedby="aviso"><button class="bt forte grande" id="bt-iniciar">Dublar</button></div>
       <div class="video" id="previa" hidden><img id="pr-img" alt=""><div><h2 id="pr-titulo"></h2><p class="nota" id="pr-info" role="status"></p></div><a class="bt" id="pr-ver" hidden>Assistir</a></div></div>
     <p class="aviso" id="aviso" role="alert"></p>
-    <p class="nota" id="plano" hidden><span id="plano-t" role="status"></span> <button type="button" class="link" id="plano-assinar">Assinar</button></p>
     <details id="mais"><summary><span id="resumo">Opções</span></summary>
       <div class="linhas cartao">
         <div><div><label for="destino">Dublar para</label></div><span class="caixa"><select id="destino"></select></span></div>

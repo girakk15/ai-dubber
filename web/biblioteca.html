@@ -14,7 +14,8 @@
   .topo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--e16); margin-bottom:var(--e32); } .topo p { margin-top:var(--e4); } .topo .linha { flex-wrap:nowrap; }
   .busca { position:relative; } .busca input { width:280px; }
   .item .pe { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--e8); margin-top:var(--e4); color:var(--suave); font-size:var(--f14); } .item .pe span { padding-top:var(--e4); } .item .pe strong { font-weight:400; white-space:nowrap; }
-  .lixo { display:grid; place-items:center; width:32px; height:32px; margin-right:calc(-1 * var(--e8)); padding:0; border:0; border-radius:var(--c8); background:none; color:var(--suave); flex:none; opacity:0; transition:opacity .12s; } .item:hover .lixo, .lixo:focus-visible { opacity:1; } .lixo:hover { background:light-dark(#fbe9e7, #43211f); color:var(--erro); } .lixo .i { width:18px; height:18px; }
+  /* a lixeira fica rente à borda direita da capa e centrada na primeira linha do texto ao lado (4 de folga + 21 de linha) */
+  .lixo { display:grid; place-items:center; width:28px; height:28px; margin-top:1px; padding:0; border:0; border-radius:var(--c8); background:none; color:var(--suave); flex:none; opacity:0; transition:opacity .12s; } .item:hover .lixo, .lixo:focus-visible { opacity:1; } .lixo:hover { background:light-dark(#fbe9e7, #43211f); color:var(--erro); } .lixo .i { width:18px; height:18px; }
   @media (hover:none) { .lixo { opacity:1; } }
   .item > input { position:absolute; z-index:1; left:var(--e8); top:var(--e8); width:24px; height:24px; margin:0; } .item:has(> input:checked) .capa { outline:3px solid var(--acao); outline-offset:2px; }
   #vazio { font-size:var(--f20); } #vazio-ir { margin-top:var(--e16); }

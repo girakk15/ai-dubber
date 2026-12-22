@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Servidor local (só neste PC): mostra a tela do programa e o player, e comanda o motor."""
+import hashlib
 import json
 import os
 import re
@@ -446,10 +447,12 @@ def amostra(vid, idioma, qualidade):
     pronta = APP_DIR / "amostras" / nome  # as em português já vêm gravadas: comparar vozes é na hora
     if pronta.exists():
         return pronta.read_bytes()
-    arq = TEMP_DIR / "amostras" / nome
+    texto = vz.frase(vid, idioma)
+    marca = hashlib.sha1(texto.encode("utf-8")).hexdigest()[:8]  # trocou a frase, a gravação guardada não vale mais
+    arq = TEMP_DIR / "amostras" / f"{vid}_{idioma}_{nivel}_{marca}.wav"
     with _trava_amostra:
         if not arq.exists():
-            a = motor.acabamento(vl.carregar().falar(vz.FRASE[idioma], vz.voz_por_id(vid, idioma), idioma, vl.NIVEIS[nivel]["passos"]))
+            a = motor.acabamento(vl.carregar().falar(texto, vz.voz_por_id(vid, idioma), idioma, vl.NIVEIS[nivel]["passos"]))
             arq.parent.mkdir(parents=True, exist_ok=True)
             tmp = arq.with_suffix(".parte")
             with wave.open(str(tmp), "wb") as w:

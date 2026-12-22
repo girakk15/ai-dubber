@@ -30,6 +30,36 @@ FRASE = {
     "hi": "नमस्ते! आपके वीडियो में मैं ऐसे ही बोलूँगी। आराम से, जैसे असली बातचीत में।",
 }
 
+# a amostra de cada voz é uma fala famosa de filme, a mesma do site (docs/vozes). Nos idiomas sem fala aqui, vale a FRASE
+FALAS = {  # voz -> (filme, {idioma: fala})
+    "helena": ("Forrest Gump", {"pt-BR": "Minha mãe sempre dizia: a vida é como uma caixa de chocolates. Você nunca sabe o que vai encontrar.",
+                                "en": "My mama always said life was like a box of chocolates. You never know what you're gonna get."}),
+    "bia": ("Procurando Nemo", {"pt-BR": "Continue a nadar, continue a nadar, continue a nadar, nadar, nadar!",
+                                "en": "Just keep swimming, just keep swimming, just keep swimming, swimming, swimming!"}),
+    "clara": ("E o Vento Levou", {"pt-BR": "Eu penso nisso amanhã. Afinal, amanhã é outro dia.",
+                                  "en": "I'll think about it tomorrow. After all, tomorrow is another day."}),
+    "livia": ("O Mágico de Oz", {"pt-BR": "Totó, tenho a impressão de que não estamos mais no Kansas.",
+                                 "en": "Toto, I've a feeling we're not in Kansas anymore."}),
+    "marta": ("A Malvada", {"pt-BR": "Apertem os cintos. Vai ser uma noite turbulenta.",
+                            "en": "Fasten your seatbelts. It's going to be a bumpy night."}),
+    "bruno": ("O Show de Truman", {"pt-BR": "Bom dia! E, caso eu não veja vocês: boa tarde, boa noite e boa noite!",
+                                   "en": "Good morning! And in case I don't see ya, good afternoon, good evening, and good night!"}),
+    "otavio": ("O Poderoso Chefão", {"pt-BR": "Vou fazer uma oferta que ele não vai poder recusar.",
+                                     "en": "I'm gonna make him an offer he can't refuse."}),
+    "caio": ("O Sexto Sentido", {"pt-BR": "Eu vejo gente morta. Andando por aí, como gente normal.",
+                                 "en": "I see dead people. Walking around like regular people."}),
+    "renato": ("De Volta para o Futuro", {"pt-BR": "Estradas? Para onde nós vamos, não precisamos de estradas.",
+                                          "en": "Roads? Where we're going, we don't need roads."}),
+    "heitor": ("O Senhor dos Anéis", {"pt-BR": "Um mago nunca se atrasa. Nem se adianta. Ele chega exatamente quando pretende.",
+                                      "en": "A wizard is never late. Nor is he early. He arrives precisely when he means to."}),
+}
+
+
+def frase(vid, idioma):
+    """O texto que a amostra da voz diz nesse idioma."""
+    return FALAS.get(vid, ("", {}))[1].get(idioma) or FRASE[idioma]
+
+
 _TEMAS = {  # categoria do YouTube -> estilos que combinam, e como explicar isso
     "Education": ({"clara", "calma"}, "aulas"), "Howto & Style": ({"clara", "proxima"}, "tutoriais"),
     "Science & Technology": ({"clara", "firme"}, "ciência e tecnologia"), "News & Politics": ({"firme", "clara"}, "notícias"),

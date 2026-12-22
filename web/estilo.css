@@ -53,15 +53,24 @@ input[type=range], input[type=checkbox], input[type=radio] { accent-color:var(--
 #fundo[data-clima=escolher] { opacity:.4; }  /* ali há texto por cima */
 [data-fundo=nao] #fundo { display:none; }
 
-/* ---- barra do alto, igual em todas as telas. O logo e o último botão saem para fora da margem só o tanto da própria folga:
-   assim o desenho deles fica na mesma linha que o conteúdo da página */
+/* ---- barra do alto, igual em todas as telas. À esquerda, onde se está: o logo e as duas abas. À direita, ferramentas e a pessoa: busca, plano, tema e conta.
+   O logo e o último botão saem para fora da margem só o tanto da própria folga: assim o desenho deles fica na mesma linha que o conteúdo da página */
 .barra { position:sticky; z-index:4; top:0; height:var(--topo); display:flex; align-items:center; gap:var(--e4); padding:0 var(--lado); background:var(--fundo); view-transition-name:barra; }
-.barra a.marca { gap:var(--e8); margin:0 auto 0 calc(-1 * var(--e12)); padding:0 var(--e12); color:var(--tinta); font-size:var(--f16); font-weight:700; letter-spacing:-.02em; }
+.barra a.marca { gap:var(--e8); margin:0 var(--e16) 0 calc(-1 * var(--e12)); padding:0 var(--e12); color:var(--tinta); font-size:var(--f16); font-weight:700; letter-spacing:-.02em; }
 .barra > :last-child { margin-right:calc(-1 * var(--e12)); }
-.barra nav, .barra .pe { display:flex; align-items:center; gap:var(--e4); }
+.barra nav, .barra .pe { display:flex; align-items:center; gap:var(--e4); } .barra nav { margin-right:auto; } .barra .pe { gap:var(--e8); }
 .barra a, .barra button { display:flex; align-items:center; gap:var(--e8); min-height:44px; padding:0 var(--e16); border:0; border-radius:var(--c12); background:none; color:var(--suave); font-size:var(--f16); font-weight:600; text-decoration:none; white-space:nowrap; transition:background-color .12s, color .12s; }
 .barra a:hover, .barra button:hover { background:var(--leve); color:var(--tinta); }
-.barra a[aria-current] { color:var(--tinta); } .barra nav .i { display:none; }
+.barra a[aria-current] { color:var(--tinta); background:var(--leve); } .barra nav .i { display:none; }
+/* a busca tem cara de campo e mostra o atalho */
+.barra .buscar { min-width:200px; min-height:40px; padding:0 var(--e8) 0 var(--e12); border:1px solid var(--linha); background:var(--folha); font-weight:400; font-size:var(--f14); } .barra .buscar kbd { margin-left:auto; }
+.barra .buscar:hover { background:var(--folha); border-color:var(--borda); }
+/* o plano em poucas palavras, com o caminho para assinar junto */
+.barra .selo-plano { min-height:40px; gap:var(--e12); padding:0 var(--e4) 0 var(--e12); border:1px solid var(--linha); color:var(--tinta); font-size:var(--f14); font-weight:500; }
+.selo-plano b { padding:0 var(--e8); border-radius:var(--c8); background:var(--acao); color:var(--na-acao); font-weight:600; line-height:30px; } .barra .selo-plano:hover { border-color:var(--borda); }
+/* conta: sem e-mail, um botão de entrar; com e-mail, a inicial num círculo */
+.barra .entrar { min-height:40px; border:1px solid var(--borda); color:var(--tinta); } .barra .entrar:hover { border-color:var(--tinta); background:none; }
+.inicial { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--acao); color:var(--na-acao); font-size:var(--f14); font-weight:700; }
 .barra .so { width:44px; padding:0; justify-content:center; }
 .barra a.obra { display:grid; gap:var(--e4); padding:var(--e4) var(--e16); border:1px solid var(--linha); color:var(--tinta); font-size:var(--f14); }
 .obra i { display:block; height:4px; border-radius:2px; background:var(--linha); overflow:hidden; }
@@ -115,12 +124,27 @@ details[open] > summary::before { transform:rotate(45deg); }
 dialog { border:1px solid var(--linha); border-radius:var(--c12); background:var(--sobre); color:var(--tinta); box-shadow:var(--sombra); padding:var(--e24); width:min(460px, calc(100vw - var(--e32))); }
 dialog::backdrop { background:light-dark(rgba(15,23,42,.35), rgba(0,0,0,.6)); }
 dialog.suavemente[open] { animation:surge .18s var(--sai); } @keyframes surge { from { opacity:0; transform:scale(.97); } }
-#conta label { display:block; margin:var(--e16) 0 var(--e8); font-weight:600; } #conta input { height:48px; padding:0 var(--e16); } #conta .aviso:empty { display:none; }
-#conta .plano { display:flex; gap:var(--e12); align-items:center; margin:var(--e12) 0 0; padding:var(--e12) var(--e16); border:1px solid var(--borda); border-radius:var(--c12); cursor:pointer; font-weight:400; } #conta .plano:has(:checked) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao); }
-#conta .plano input { width:18px; height:18px; flex:none; } #conta .plano span { flex:1; } #conta .plano small { display:block; color:var(--suave); } #conta .plano strong { font-size:var(--f20); white-space:nowrap; }
+/* janela da conta: o logo no alto, o X no canto e um botão largo para seguir; os planos lado a lado */
+#conta { position:relative; width:min(420px, calc(100vw - var(--e32))); padding:var(--e32); } #conta:has(.assinar) { width:min(540px, calc(100vw - var(--e32))); }
+#conta .fecha-janela { position:absolute; top:var(--e12); right:var(--e12); width:40px; padding:0; }
+.marca-janela { display:grid; place-items:center; width:48px; height:48px; margin-bottom:var(--e16); border-radius:var(--c12); background:var(--leve); }
+.marca-janela i { width:24px; height:24px; background:currentColor; -webkit-mask:url(/icones/microfone.svg) center/contain no-repeat; mask:url(/icones/microfone.svg) center/contain no-repeat; }
+#conta label { display:block; margin:var(--e24) 0 var(--e8); font-size:var(--f14); font-weight:600; } #conta input { height:48px; padding:0 var(--e16); } #conta .aviso:empty { display:none; } #conta .aviso { margin-top:var(--e12); }
+#conta input.codigo { text-align:center; font-size:var(--f24); font-weight:600; letter-spacing:.3em; font-variant-numeric:tabular-nums; }
+#conta .largo { width:100%; margin-top:var(--e24); } #conta .outro { display:block; margin:var(--e16) auto 0; color:var(--suave); font-size:var(--f14); } #conta .outro:hover { color:var(--tinta); }
+#conta .ganhos { list-style:none; display:grid; gap:var(--e8); margin:var(--e16) 0 0; padding:0; } #conta .ganhos li { display:flex; align-items:center; gap:var(--e12); } #conta .ganhos .i { width:18px; height:18px; color:var(--ok); stroke-width:2.4; }
+#conta .planos { display:grid; grid-template-columns:1fr 1fr; gap:var(--e12); margin-top:var(--e24); }
+#conta .plano { position:relative; display:grid; gap:var(--e4); align-content:start; margin:0; padding:var(--e16); border:1px solid var(--borda); border-radius:var(--c12); cursor:pointer; font-weight:400; transition:border-color .12s; } #conta .plano:hover { border-color:var(--tinta); }
+#conta .plano:has(:checked) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao); }
+#conta .plano input { position:absolute; top:var(--e16); right:var(--e16); width:18px; height:18px; margin:0; }
+#conta .plano-nome { display:flex; flex-wrap:wrap; align-items:center; gap:var(--e4) var(--e8); padding-right:var(--e24); font-weight:600; }
+#conta .plano strong { margin-top:var(--e8); font-size:var(--f24); letter-spacing:-.02em; } #conta .plano strong small { font-size:var(--f14); font-weight:400; letter-spacing:0; color:var(--suave); } #conta .plano > small { color:var(--suave); font-size:var(--f14); }
+#conta .plano em { padding:1px var(--e8); border-radius:var(--c6); background:var(--banda); color:var(--tinta); font-size:var(--f13); font-style:normal; font-weight:600; } #conta .nota { font-size:var(--f14); } #conta .rodape { margin-top:var(--e16); text-align:center; }
+#conta .quem { display:flex; align-items:center; gap:var(--e16); padding-right:var(--e32); } #conta .quem p { margin-top:var(--e2); overflow-wrap:anywhere; } .inicial.grande { flex:none; width:48px; height:48px; font-size:var(--f20); }
+#conta .situacao { margin-top:var(--e24); padding:var(--e16); border-radius:var(--c12); background:var(--leve); } #conta .situacao p { margin-top:var(--e4); }
+#conta .espera { height:8px; margin-top:var(--e24); }
+@media (max-width:560px) { #conta { padding:var(--e24); } #conta .planos { grid-template-columns:1fr; } }
 .link { border:0; padding:0; background:none; color:var(--tinta); font-weight:600; text-decoration:underline; text-underline-offset:3px; } .link:hover { color:var(--acao); }
-#conta .ganhos { margin:var(--e8) 0 var(--e4); padding-left:var(--e24); } #conta .ganhos li { margin:var(--e2) 0; }
-#conta .plano em { margin-left:var(--e8); padding:1px var(--e8); border-radius:var(--c6); background:var(--voz); color:var(--na-voz); font-size:var(--f13); font-style:normal; font-weight:600; } #conta .nota { font-size:var(--f14); }
 dialog p { margin-top:var(--e8); color:var(--suave); } dialog .linha { justify-content:flex-end; margin-top:var(--e24); } dialog h2 { overflow-wrap:anywhere; }
 #paleta { margin-top:14vh; width:min(600px, calc(100vw - var(--e32))); padding:0; overflow:hidden; }
 #paleta > div:first-child { display:flex; align-items:center; gap:var(--e12); padding:0 var(--e16); border-bottom:1px solid var(--linha); color:var(--suave); }
@@ -152,11 +176,13 @@ dialog p { margin-top:var(--e8); color:var(--suave); } dialog .linha { justify-c
 
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration:.16s; }
 ::view-transition-group(*) { animation-duration:.26s; animation-timing-function:var(--sai); }
+/* sem espaço, o selo do plano fica só com o “Assinar”; a frase inteira continua ao parar o mouse em cima */
+@media (max-width:1100px) { .selo-plano span { display:none; } .barra .selo-plano { padding:0; border-color:transparent; } }
 @media (max-width:860px) {
   :root { --lado:var(--e24); }
-  main { padding:var(--e24) var(--lado) var(--e48); } .barra a.obra, .barra .pe .rotulo { display:none; }
+  main { padding:var(--e24) var(--lado) var(--e48); } .barra a.obra, .barra .pe .rotulo, .barra .buscar kbd { display:none; } .barra .buscar { min-width:0; width:44px; padding:0; justify-content:center; border-color:transparent; background:none; }
 }
 /* o microfone segue o tema: preto no claro, branco no escuro */
 .marca i { width:24px; height:24px; background:currentColor; -webkit-mask:url(/icones/microfone.svg) center/contain no-repeat; mask:url(/icones/microfone.svg) center/contain no-repeat; }
-@media (max-width:560px) { :root { --lado:var(--e16); } .video { gap:var(--e12); } .video img { width:96px; } .video :is(h1, h2) { font-size:var(--f16); } .barra a.marca { display:none; } .barra nav { margin-right:auto; margin-left:calc(-1 * var(--e8)); } .barra :is(a, button) { font-size:var(--f14); padding:0 var(--e8); } .barra > :last-child { margin-right:calc(-1 * var(--e8)); } .barra { gap:0; } }
+@media (max-width:560px) { :root { --lado:var(--e16); } .video { gap:var(--e12); } .video img { width:96px; } .video :is(h1, h2) { font-size:var(--f16); } .barra a.marca { display:none; } .barra nav { margin-right:auto; margin-left:calc(-1 * var(--e8)); } .barra :is(a, button) { font-size:var(--f14); padding:0 var(--e8); } .barra :is(#bt-tema, #bt-plano) { display:none; } .barra > :last-child { margin-right:calc(-1 * var(--e8)); } .barra { gap:0; } }
 @media (prefers-reduced-motion:reduce) { *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important; transition:none !important; } }

@@ -339,16 +339,11 @@ function parcial(r) {
 $("p-assinar").onclick = () => assinante ? tentar(() => mandar("voltar")) : abrirConta(true);
 async function verPlano() {
   try {
-    const p = await (await fetch("/api/plano")).json(), resta = p.por_dia - p.usados, t = p.teste || {};
+    const p = await (await fetch("/api/plano")).json();
     limitado = p.limitado;
-    assinante = !limitado && !t.resta_dias;
+    assinante = assinanteDe(p);
     $("escolha").disabled = limitado;  // com uma voz só, não há o que escolher antes
-    $("plano").hidden = true;  // só aparece com a frase pronta: sem ela, sobraria um "Assinar" solto
-    $("plano-t").textContent = !limitado ? (t.comecou ? `Teste grátis: todas as vozes e vídeos de qualquer tamanho, sem limite, ${t.resta_dias === 1 ? "até amanhã" : `por mais ${t.resta_dias} dias`}.`
-        : `Nos primeiros ${t.dias} dias, você usa tudo de graça: todas as vozes e vídeos de qualquer tamanho, sem limite.`)
-      : (t.acabou_ha != null && t.acabou_ha < 3 ? "O teste grátis acabou. " : "")
-        + `Plano grátis: ${resta ? `${resta === 1 ? "resta 1 vídeo" : `restam ${resta} vídeos`} hoje, com a voz Helena e os primeiros ${p.minutos} minutos de cada` : "você já usou os vídeos de hoje"}.`;
-    $("plano").hidden = assinante;
+    pintarPlano();  // o selo da barra: depois de dublar, muda quantos vídeos restam hoje
     if (est.fase === "pronto" && est.resultado) parcial(est.resultado);
   } catch (e) {}
 }
@@ -356,7 +351,7 @@ addEventListener("conta", async () => {
   await verPlano();
   if (!limitado && est.fase === "erro" && est.limite && est.video) usarLink("https://youtu.be/" + est.video.id);  // assinou: o vídeo volta, pronto para dublar
 });
-for (const i of ["plano-assinar", "er-assinar", "e-assinar"]) $(i).onclick = () => abrirConta(true);
+for (const i of ["er-assinar", "e-assinar"]) $(i).onclick = () => abrirConta(true);
 async function recentes() {
   verPlano();
   try { dublados = await (await fetch("/api/lista")).json(); } catch (e) { return; }

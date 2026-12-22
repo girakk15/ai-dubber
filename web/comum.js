@@ -39,13 +39,19 @@ function casca(pagina) {
   const link = (href, nome, ic, id) => { const a = el("a", { href }, icone(ic), el("span", {}, nome)); if (id === pagina) a.setAttribute("aria-current", "page"); a.id = "ir-" + id; return a; };
   const nav = el("nav", {}, link("/", "Nova dublagem", "mais", "novo"), link("/biblioteca.html", "Meus vídeos", "pasta", "videos"));
   nav.setAttribute("aria-label", "Principal");
-  const bt = (nome, ic, f) => { const b = el("button", { type:"button", onclick:f }, icone(ic), el("span", {}, nome)); b.setAttribute("aria-label", nome); return b; };
   const obra = el("a", { className:"obra", id:"obra", href:"/", hidden:true }, el("span", { id:"obra-t" }), el("i"));
+  // a busca parece um campo e mostra o atalho: quem vê aprende o Ctrl K
+  const busca = el("button", { type:"button", className:"buscar", onclick:() => abrirPaleta() }, icone("busca"), el("span", { className:"rotulo" }, "Buscar"), tecla("Ctrl K"));
+  busca.setAttribute("aria-label", "Buscar vídeos e comandos");
+  // o plano fica aqui, em poucas palavras, e não no meio da tela; a frase inteira aparece ao parar o mouse em cima
+  const plano = el("button", { type:"button", id:"bt-plano", className:"selo-plano", hidden:true, onclick:() => abrirConta(true) }, el("span", { id:"plano-t" }), el("b", {}, "Assinar"));
   const barra = el("header", { className:"barra" }, el("a", { className:"marca", href:"/", title:"Nova dublagem" }, el("i"), "AI Dubber"), nav,
-    el("div", { className:"pe" }, obra, bt("Buscar", "busca", () => abrirPaleta()), el("button", { id:"bt-conta", type:"button", onclick:abrirConta }, el("span", {}, "Entrar")), el("button", { id:"bt-tema", type:"button", className:"so", onclick:trocarTema })));
-  barra.querySelector(".pe button span").className = "rotulo";
+    el("div", { className:"pe" }, obra, busca, plano, el("button", { id:"bt-tema", type:"button", className:"so", onclick:trocarTema }), el("button", { id:"bt-conta", type:"button", onclick:() => abrirConta() })));
   document.body.append(barra);
+  pintarConta();
   verConta();
+  pintarPlano();
+  addEventListener("conta", pintarPlano);
   pintar();
   ondular();
   for (const i of document.querySelectorAll("[data-i]")) i.replaceWith(icone(i.dataset.i));
@@ -54,7 +60,32 @@ addEventListener("DOMContentLoaded", () => { for (const i of document.querySelec
 
 // ---- conta: entra com um código mandado por e-mail
 let conta = { email:null };
-function pintarConta() { const b = $("bt-conta"); b.firstChild.textContent = conta.email ? "Conta" : "Entrar"; b.title = conta.email || ""; }
+function pintarConta() {
+  const b = $("bt-conta"), e = conta.email;
+  b.className = e ? "so dentro" : "entrar";
+  b.replaceChildren(e ? el("span", { className:"inicial", textContent:e[0].toUpperCase() }) : "Entrar");
+  b.title = e ? "Sua conta: " + e : "";
+  b.setAttribute("aria-label", e ? "Sua conta" : "Entrar");
+}
+// ---- plano: o teste grátis, o limite do dia ou nada, para quem assina
+let plano = null;
+const assinanteDe = p => !p.limitado && !(p.teste || {}).resta_dias;
+function frasePlano(p) {
+  const t = p.teste || {}, resta = p.por_dia - p.usados;
+  if (!p.limitado) return t.comecou ? `Teste grátis: todas as vozes e vídeos de qualquer tamanho, sem limite, ${t.resta_dias === 1 ? "até amanhã" : `por mais ${t.resta_dias} dias`}.`
+    : `Nos primeiros ${t.dias} dias, você usa tudo de graça: todas as vozes e vídeos de qualquer tamanho, sem limite.`;
+  return (t.acabou_ha != null && t.acabou_ha < 3 ? "O teste grátis acabou. " : "")
+    + `Plano grátis: ${resta ? `${resta === 1 ? "resta 1 vídeo" : `restam ${resta} vídeos`} hoje, com a voz Helena e os primeiros ${p.minutos} minutos de cada` : "você já usou os vídeos de hoje"}.`;
+}
+async function pintarPlano() {
+  try { plano = await (await fetch("/api/plano")).json(); } catch (e) { return; }
+  const t = plano.teste || {}, resta = plano.por_dia - plano.usados, b = $("bt-plano");
+  b.hidden = assinanteDe(plano);
+  $("plano-t").textContent = !plano.limitado ? (!t.comecou ? `Teste grátis de ${t.dias} dias` : t.resta_dias === 1 ? "Teste grátis: último dia" : `Teste grátis: ${t.resta_dias} dias`)
+    : resta ? `Grátis: ${resta === 1 ? "1 vídeo" : resta + " vídeos"} hoje` : "Vídeos de hoje usados";
+  b.title = frasePlano(plano);
+  b.setAttribute("aria-label", b.title + " Assinar.");
+}
 async function verConta() { try { conta = await (await fetch("/api/conta")).json(); pintarConta(); } catch (e) {} }
 async function abrirConta(assinar = false) {
   if (document.querySelector("dialog[open]")) return;
@@ -63,67 +94,82 @@ async function abrirConta(assinar = false) {
   d.setAttribute("aria-labelledby", "c-titulo");
   d.onclose = () => d.remove();
   const erro = el("p", { className:"aviso" }), titulo = t => el("h2", { id:"c-titulo" }, t);
+  // cada passo da janela tem o X no canto: o botão de baixo fica só para seguir em frente
+  const x = el("button", { type:"button", className:"bt quieto fecha-janela", onclick:() => d.close() }, icone("x"));
+  x.setAttribute("aria-label", "Fechar");
+  const marca = () => el("span", { className:"marca-janela" }, el("i"));
+  // o foco vai para onde se escreve ou para o botão principal, nunca para o X
+  const mostrar = (...filhos) => { d.replaceChildren(x, ...filhos); if (d.open) focar(); };
+  const focar = () => (d.querySelector("input:not([type=radio]), .largo") || d.querySelector("button:not(.fecha-janela)"))?.focus();
   erro.setAttribute("role", "alert");
   const mudou = () => { pintarConta(); dispatchEvent(new Event("conta")); };
   const fechar = () => el("button", { type:"button", className:"bt", textContent:"Fechar", onclick:() => d.close() });
   // um campo e um botão; enquanto o servidor responde, o botão não aceita outro clique
   const passo = (nome, texto, rotulo, campo, botao, enviar, outro) => {
-    const vai = el("button", { className:"bt forte", textContent:botao }), f = el("form", {}, titulo(nome), el("p", {}, texto), el("label", { htmlFor:campo.id }, rotulo), campo, erro, el("div", { className:"linha" }, outro, vai));
+    const vai = el("button", { className:"bt forte grande largo", textContent:botao }), f = el("form", { className:"passo" }, marca(), titulo(nome), el("p", {}, texto), el("label", { htmlFor:campo.id }, rotulo), campo, erro, vai, ...(outro ? [outro] : []));
     f.onsubmit = async ev => { ev.preventDefault(); erro.textContent = ""; vai.disabled = true; try { await enviar(); } catch (e) { erro.textContent = e.message; campo.focus(); } vai.disabled = false; };
     erro.textContent = "";
-    d.replaceChildren(f);
+    mostrar(f);
     campo.focus();
   };
   const pedir = (antes = "") => {
-    const c = el("input", { id:"c-email", type:"email", autocomplete:"email", required:true, value:antes });
-    passo("Entrar", assinar ? "Para assinar, entre com o seu e-mail. Mandamos um código para ele, sem senha." : "Mandamos um código para o seu e-mail. Não precisa de senha.", "Seu e-mail", c, "Mandar código", async () => { await mandar("codigo", { email:c.value }); digitar(c.value.trim()); }, fechar());
+    const c = el("input", { id:"c-email", type:"email", autocomplete:"email", required:true, value:antes, placeholder:"voce@email.com" });
+    passo(assinar ? "Entre para assinar" : "Entrar no AI Dubber", "Mandamos um código para o seu e-mail. Não precisa de senha.", "Seu e-mail", c, "Mandar código", async () => { await mandar("codigo", { email:c.value }); digitar(c.value.trim()); });
   };
   const digitar = email => {
-    const c = el("input", { id:"c-codigo", type:"text", inputMode:"numeric", autocomplete:"one-time-code", required:true, maxLength:14 });
-    passo("Digite o código", `Mandamos para ${email}. Se não chegar, olhe também no spam.`, "Código", c, "Entrar", async () => { conta = await mandar("entrar", { email, codigo:c.value }); mudou(); avisarTela("Pronto, você entrou."); if (assinar && !conta.assinante) planos(); else d.close(); },
-      el("button", { type:"button", className:"bt", textContent:"Voltar", onclick:() => pedir(email) }));
+    const c = el("input", { id:"c-codigo", className:"codigo", type:"text", inputMode:"numeric", autocomplete:"one-time-code", required:true, maxLength:14 });
+    passo("Digite o código", `Mandamos para ${email}. Se não chegar em um minuto, olhe no spam.`, "Código", c, "Entrar", async () => { conta = await mandar("entrar", { email, codigo:c.value }); mudou(); avisarTela("Pronto, você entrou."); if (assinar && !conta.assinante) planos(); else d.close(); },
+      el("button", { type:"button", className:"link outro", textContent:"Usar outro e-mail", onclick:() => pedir(email) }));
   };
   const bt = (t, f, forte = "") => el("button", { type:"button", className:"bt " + forte, textContent:t, onclick:f });
   const fazer = f => async ev => { const b = ev.currentTarget; erro.textContent = ""; b.disabled = true; try { await f(); } catch (e) { erro.textContent = e.message; } b.disabled = false; };
   const sair = () => bt("Sair da conta", fazer(async () => { await mandar("sair"); conta = { email:null }; mudou(); d.close(); }), "quieto");
   const planos = () => {
-    const plano = (id, nome, preco, nota, marcado) => el("label", { className:"plano" }, el("input", { type:"radio", name:"plano", value:id, checked:marcado }), el("span", {}, el("b", {}, nome), ...(marcado ? [el("em", {}, "Mais barato")] : []), el("small", {}, nota)), el("strong", {}, preco));
-    const c = el("input", { id:"c-pagador", type:"email", autocomplete:"email", required:true, value:conta.email }), vai = el("button", { className:"bt forte", textContent:"Ir para o pagamento" });
-    const f = el("form", {}, titulo(conta.assinante ? "Assinar de novo" : "Assine o AI Dubber"), el("ul", { className:"ganhos" }, el("li", {}, "Vídeos sem limite por dia"), el("li", {}, "O vídeo inteiro, de qualquer tamanho"), el("li", {}, "Todas as vozes, para cada pessoa que fala")),
-      plano("anual", "Anual", "R$ 20", "R$ 1,67 por mês: 2 meses de graça", true), plano("mensal", "Mensal", "R$ 2", "Cobrado todo mês", false),
-      el("label", { htmlFor:"c-pagador" }, "E-mail da sua conta no Mercado Pago"), c, el("p", { className:"nota" }, "Tem de ser o mesmo de lá, senão o pagamento é recusado. A assinatura renova sozinha, e você cancela aqui quando quiser."),
-      erro, el("p", { className:"nota" }, "A assinatura é paga pelo Mercado Pago e segue a ", el("a", { href:"https://github.com/girakk15/ai-dubber/blob/main/PRIVACIDADE.md", target:"_blank", textContent:"política de privacidade" }), "."),
-      el("div", { className:"linha" }, bt("Voltar", resumo), vai));
+    // os dois planos lado a lado, como duas etiquetas de preço; o anual já vem marcado
+    const opcao = (id, nome, preco, por, nota, marcado) => el("label", { className:"plano" }, el("input", { type:"radio", name:"plano", value:id, checked:marcado }),
+      el("span", { className:"plano-nome" }, nome, ...(marcado ? [el("em", {}, "2 meses de graça")] : [])), el("strong", {}, preco, el("small", {}, por)), el("small", {}, nota));
+    const c = el("input", { id:"c-pagador", type:"email", autocomplete:"email", required:true, value:conta.email }), vai = el("button", { className:"bt forte grande largo", textContent:"Ir para o pagamento" });
+    const ganho = t => el("li", {}, icone("certo"), t);
+    const f = el("form", { className:"assinar" }, titulo(conta.assinante ? "Assinar de novo" : "Assine o AI Dubber"), ...(plano && plano.limitado ? [el("p", {}, frasePlano(plano))] : []),
+      el("ul", { className:"ganhos" }, ganho("Vídeos sem limite por dia"), ganho("O vídeo inteiro, de qualquer tamanho"), ganho("Todas as vozes, uma para cada pessoa que fala")),
+      el("div", { className:"planos" }, opcao("anual", "Anual", "R$ 20", " por ano", "Sai a R$ 1,67 por mês", true), opcao("mensal", "Mensal", "R$ 2", " por mês", "Cobrado todo mês", false)),
+      el("label", { htmlFor:"c-pagador" }, "E-mail da sua conta no Mercado Pago"), c, el("p", { className:"nota" }, "Tem de ser o mesmo de lá, senão o pagamento é recusado."),
+      erro, vai,
+      el("p", { className:"nota rodape" }, "Pago pelo Mercado Pago. Renova sozinha, e você cancela quando quiser, em Conta. Veja a ", el("a", { href:"https://github.com/girakk15/ai-dubber/blob/main/PRIVACIDADE.md", target:"_blank", textContent:"política de privacidade" }), "."),
+      ...(conta.email && (conta.assinante || !assinar) ? [el("button", { type:"button", className:"link outro", textContent:"Voltar para a conta", onclick:resumo })] : []));
     f.onsubmit = async ev => { ev.preventDefault(); erro.textContent = ""; vai.disabled = true; try { await mandar("assinar", { plano:f.elements.plano.value, email:c.value }); esperar(); } catch (e) { erro.textContent = e.message; } vai.disabled = false; };
     erro.textContent = "";
-    d.replaceChildren(f);
+    mostrar(f);
   };
   // a janela fica perguntando enquanto a pessoa paga no navegador
   const esperar = () => {
     const antes = conta.renova;
-    d.replaceChildren(titulo("Termine no navegador"), el("p", {}, "A página do Mercado Pago foi aberta. Quando o pagamento for confirmado, esta janela muda sozinha."), erro, el("div", { className:"linha" }, bt("Voltar", planos), fechar()));
-    const fim = Date.now() + 15 * 60000, meu = d.firstChild;
+    mostrar(titulo("Termine no navegador"), el("p", {}, "A página do Mercado Pago foi aberta. Quando o pagamento for confirmado, esta janela muda sozinha."), el("div", { className:"tira vazia espera" }), erro, el("div", { className:"linha" }, bt("Voltar", planos), fechar()));
+    const fim = Date.now() + 15 * 60000, meu = d.children[1];
     const ver = async () => {
-      if (!d.open || d.firstChild !== meu || Date.now() > fim) return;
+      if (!d.open || d.children[1] !== meu || Date.now() > fim) return;
       try { conta = await mandar("conferir"); } catch (e) {}
-      if (!d.open || d.firstChild !== meu) return;
+      if (!d.open || d.children[1] !== meu) return;
       if (conta.assinante && conta.renova && !antes) { mudou(); resumo(); return avisarTela("Pagamento confirmado. Obrigado por assinar!"); }
       setTimeout(ver, 6000);
     };
     setTimeout(ver, 6000);
   };
-  const cancelar = () => d.replaceChildren(titulo("Cancelar a assinatura?"), el("p", {}, "Ela deixa de renovar. O que você já pagou continua valendo até o fim do período."), erro,
+  const cancelar = () => mostrar(titulo("Cancelar a assinatura?"), el("p", {}, "Ela deixa de renovar. O que você já pagou continua valendo até o fim do período."), erro,
     el("div", { className:"linha" }, bt("Manter", resumo), bt("Cancelar assinatura", fazer(async () => { conta = await mandar("desassinar"); mudou(); resumo(); }), "perigo")));
   const resumo = () => {
     erro.textContent = "";
     const dia = conta.ate ? new Date(conta.ate * 1000).toLocaleDateString("pt-BR") : "";
-    d.replaceChildren(titulo("Sua conta"), el("p", {}, conta.email), el("p", {}, conta.assinante ? `Assinatura ${conta.plano}, ${conta.renova ? "renova em" : "cancelada. Vale até"} ${dia}.` : "Plano grátis."), erro,
-      el("div", { className:"linha" }, sair(), ...(conta.assinante && conta.renova ? [bt("Cancelar assinatura", cancelar)] : []), fechar(), ...(conta.assinante && conta.renova ? [] : [bt("Assinar", planos, "forte")])));
+    const situacao = conta.assinante ? `Assinatura ${conta.plano}, ${conta.renova ? "renova em" : "cancelada. Vale até"} ${dia}.` : plano ? frasePlano(plano) : "Plano grátis.";
+    mostrar(el("div", { className:"quem" }, el("span", { className:"inicial grande" }, (conta.email || "?")[0].toUpperCase()), el("div", {}, titulo("Sua conta"), el("p", {}, conta.email))),
+      el("div", { className:"situacao" }, el("b", {}, conta.assinante ? "Assinante" : plano && !plano.limitado ? "Teste grátis" : "Plano grátis"), el("p", {}, situacao.replace(/^Teste grátis: (.)/, (_, c) => c.toUpperCase()))), erro,
+      ...(conta.assinante && conta.renova ? [] : [el("button", { type:"button", className:"bt forte grande largo", textContent:"Assinar", onclick:planos })]),
+      el("div", { className:"linha" }, sair(), ...(conta.assinante && conta.renova ? [bt("Cancelar assinatura", cancelar, "quieto")] : [])));
   };
   if (!conta.email) pedir(); else if (assinar && !(conta.assinante && conta.renova)) planos(); else resumo();
   document.body.append(d);
   d.showModal();
-  d.querySelector("input")?.focus();
+  focar();
 }
 
 // ---- fundo: duas fitas de seda, feitas de fios, que se torcem devagar como uma voz e mudam de cor (estilo.css) e de forma com o que o programa está fazendo.

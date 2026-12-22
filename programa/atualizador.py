@@ -175,6 +175,10 @@ def instalar_nova():
 def ao_abrir():
     """Em segundo plano, sem atrapalhar: o yt-dlp é conferido uma vez por dia; o programa, sempre que abre."""
     def f():
+        try:  # o instalador da última atualização já fez o trabalho: não precisa ocupar espaço
+            (PASTA / "AI-Dubber-instalador.exe").unlink(missing_ok=True)
+        except OSError:
+            pass  # ainda aberto (o programa abriu antes de o instalador fechar): fica para a próxima
         try:
             _procurar()
         except Exception:

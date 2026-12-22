@@ -36,7 +36,7 @@ def ja_aberto(assinatura, versao):
 
 
 def _janelas():
-    """Janelas do programa abertas agora (o título é exatamente o da tela inicial)."""
+    """Janelas do programa abertas agora. Antes de a página carregar, o título ainda é o endereço dela."""
     import ctypes
     from ctypes import wintypes
     u, achadas = ctypes.windll.user32, set()
@@ -45,7 +45,7 @@ def _janelas():
     def ver(h, _):
         b = ctypes.create_unicode_buffer(200)
         u.GetWindowTextW(h, b, 200)
-        if b.value == "AI Dubber" and u.IsWindowVisible(h):
+        if (b.value == "AI Dubber" or b.value.startswith(("127.0.0.1:", "127.0.0.1_"))) and u.IsWindowVisible(h):
             achadas.add(h)
         return True
     u.EnumWindows(ver, 0)
@@ -53,18 +53,17 @@ def _janelas():
 
 
 def _maximizar(antes):
-    """O navegador ignora --start-maximized se já estava aberto: aí maximiza a janela nova por fora."""
+    """O navegador ignora --start-maximized se já estava aberto: aí maximiza a janela nova por fora, assim que ela aparece."""
     import ctypes
     from ctypes import wintypes
     u = ctypes.windll.user32
-    for _ in range(50):
-        time.sleep(0.2)
+    for _ in range(500):
+        time.sleep(0.02)
         novas = _janelas() - antes
         if novas:
             break
     else:
         return
-    time.sleep(0.5)  # tempo para o navegador terminar de abrir
     for h in novas:
         if not u.IsZoomed(wintypes.HWND(h)):
             u.ShowWindowAsync(wintypes.HWND(h), 3)  # 3 = maximizar
@@ -81,7 +80,8 @@ def abrir_janela(url):
                      "--autoplay-policy=no-user-gesture-required"]  # a voz entra sozinha, sem esperar um clique
         antes = _janelas()
         try:
-            subprocess.Popen([exe, f"--app={url}", "--window-size=1200,860", "--start-maximized", *extra])
+            # sem --window-size: com ele, o navegador ignora o --start-maximized e a janela abre pequena antes de crescer
+            subprocess.Popen([exe, f"--app={url}", "--start-maximized", *extra])
         except OSError:
             continue
         try:
