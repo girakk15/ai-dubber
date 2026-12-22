@@ -124,7 +124,7 @@ class Sessao:
                 self.mudar(video={k: p.get(k) for k in ("id", "titulo", "canal", "duracao", "categoria")})
             proj = transcricao.preparar(link, destino, rel, mostrar)
             rel.checar()
-            plano.conferir(proj["id"], proj["duracao"])
+            plano.conferir(proj["id"])
             self.proj = proj
             sabe = bool(proj["pessoas"][0]["tom"]) or plano.limitado()  # com uma voz só, não há o que perguntar
             if not sabe:
@@ -163,7 +163,7 @@ class Sessao:
     def dublar(self, d):
         if not self.proj or self.trabalhando() or self.estado["fase"] == "traducao":
             raise ValueError("Prepare um vídeo primeiro.")
-        plano.conferir(self.proj["id"], self.proj["duracao"])
+        plano.conferir(self.proj["id"])
         idioma = self._destino(d.get("idioma"))
         nivel = vl.escolher_nivel(d.get("qualidade"))
         validas = {v["id"]: v["genero"] for v in vz.catalogo(idioma)}
@@ -179,7 +179,7 @@ class Sessao:
                 self.proj["aviso"] = None
                 quem.lembrar(self.proj["canal"], validas[v])
         op = {"destino": idioma, "tradutor": "claude" if d.get("tradutor") == "claude" else "auto",
-              "elenco": elenco, "nivel": nivel}
+              "elenco": elenco, "nivel": nivel, "ate": plano.corte(self.proj["duracao"])}
         proj = self.proj
         self.mudar(fase="dublando", etapa=1, aviso=proj.get("aviso"), texto="Começando", frac=None, eta=None, idioma=idioma, resultado=None, erro=None, interrompendo=False)
 

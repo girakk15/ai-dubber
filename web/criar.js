@@ -60,14 +60,15 @@ async function carregarVozes(idioma) {
 const daVez = () => { const p = est.pessoas[0], l = vozes.pessoas[p.id]; return l.find(x => x.id === elenco[p.id]) || l[0]; };
 
 function desenharElenco() {
-  const p = est.pessoas[0], escolhida = daVez();
+  const p = est.pessoas[0], escolhida = daVez(), lista = vozes.pessoas[p.id];
+  const notas = new Set(lista.map(x => x.estrelas)).size > 1;  // todas com 5 estrelas não ajuda a escolher
   $("b-voz").textContent = escolhida.nome;
-  $("pessoas-lista").replaceChildren(...vozes.pessoas[p.id].map((x, i) => {
+  $("pessoas-lista").replaceChildren(...lista.map((x, i) => {
     const r = el("input", { type:"radio", name:"voz", checked: x.id === escolhida.id, disabled: !!x.trancada });
     r.onchange = () => { elenco[p.id] = x.id; $("b-voz").textContent = x.nome; if (tocando) ouvir(x.id); };  // ouvindo uma, trocar já toca a outra: dá para comparar
     r.onkeydown = e => { if (e.key === " " && r.checked && !e.ctrlKey) { e.preventDefault(); ouvir(x.id); } };
     const motivo = x.motivo ? ". " + x.motivo[0].toUpperCase() + x.motivo.slice(1) : "";
-    return el("li", { className: x.trancada ? "trancada" : "" }, el("label", {}, r, el("span", {}, el("b", {}, x.nome), ...(x.trancada ? [el("em", {}, "Só para assinantes")] : i || !p.tom || limitado ? [] : [el("em", {}, "Mais indicada")])), el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo), estrelas(x.estrelas)), botaoOuvir(x));
+    return el("li", { className: x.trancada ? "trancada" : "" }, el("label", {}, r, el("span", {}, el("b", {}, x.nome), ...(x.trancada ? [el("em", { className:"assina" }, "Assinantes")] : i || !p.tom || limitado ? [] : [el("em", {}, "Mais indicada")])), el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo), ...(notas ? [estrelas(x.estrelas)] : [])), botaoOuvir(x));
   }));
 }
 
@@ -167,6 +168,7 @@ function mostrar(e) {
     $("p-assistir").hidden = !r.player;
     if (r.player) $("p-assistir").href = "/acompanhar.html?d=" + encodeURIComponent(r.player);
     $("p-aviso").textContent = e.aviso || "";  // com vozes automáticas, pula a tela que mostraria isso
+    parcial(r);
   }
   if (e.fase === "erro") { $("er-msg").textContent = e.erro; $("er-assinar").hidden = !e.limite; $("er-voltar").hidden = !!e.limite; }
 }
@@ -177,6 +179,7 @@ function mostrarElenco(e) {
   $("destino2").value = e.idioma;
   $("e-aviso").textContent = e.aviso || "";
   $("e-ordem").hidden = !e.pessoas[0].tom || limitado;
+  $("e-trancadas").hidden = !limitado;
   carregarVozes(e.idioma);
 }
 let chaveTira = "";
@@ -325,21 +328,35 @@ addEventListener("paste", e => {
   const t = e.clipboardData.getData("text").trim();
   if (idDoLink(t)) { e.preventDefault(); usarLink(t); }
 });
-let limitado = false;
+let limitado = false, assinante = false;
+// vídeo longo no plano grátis: só os primeiros minutos; assinando, dá para dublar o resto ali mesmo
+function parcial(r) {
+  $("p-parcial").hidden = !r.ate;
+  if (!r.ate) return;
+  $("p-parcial-t").textContent = assinante ? `Esta dublagem vai até ${dur(r.ate)}, do plano grátis.` : `O plano grátis dublou os primeiros ${Math.round(r.ate / 60)} minutos. O resto do vídeo fica com o som original.`;
+  $("p-assinar").textContent = assinante ? "Dublar o vídeo inteiro" : "Assinar para dublar o vídeo inteiro";
+}
+$("p-assinar").onclick = () => assinante ? tentar(() => mandar("voltar")) : abrirConta(true);
 async function verPlano() {
   try {
-    const p = await (await fetch("/api/plano")).json(), resta = p.por_dia - p.usados;
+    const p = await (await fetch("/api/plano")).json(), resta = p.por_dia - p.usados, t = p.teste || {};
     limitado = p.limitado;
-    $("plano").hidden = !limitado;
+    assinante = !limitado && !t.resta_dias;
     $("escolha").disabled = limitado;  // com uma voz só, não há o que escolher antes
-    $("plano-t").textContent = `Plano grátis: ${resta ? `${resta === 1 ? "resta 1 vídeo" : `restam ${resta} vídeos`} hoje, de até ${p.minutos} minutos` : "você já usou os vídeos de hoje"}.`;
+    $("plano").hidden = true;  // só aparece com a frase pronta: sem ela, sobraria um "Assinar" solto
+    $("plano-t").textContent = !limitado ? (t.comecou ? `Teste grátis: todas as vozes e vídeos de qualquer tamanho, sem limite, ${t.resta_dias === 1 ? "até amanhã" : `por mais ${t.resta_dias} dias`}.`
+        : `Nos primeiros ${t.dias} dias, você usa tudo de graça: todas as vozes e vídeos de qualquer tamanho, sem limite.`)
+      : (t.acabou_ha != null && t.acabou_ha < 3 ? "O teste grátis acabou. " : "")
+        + `Plano grátis: ${resta ? `${resta === 1 ? "resta 1 vídeo" : `restam ${resta} vídeos`} hoje, com a voz Helena e os primeiros ${p.minutos} minutos de cada` : "você já usou os vídeos de hoje"}.`;
+    $("plano").hidden = assinante;
+    if (est.fase === "pronto" && est.resultado) parcial(est.resultado);
   } catch (e) {}
 }
 addEventListener("conta", async () => {
   await verPlano();
   if (!limitado && est.fase === "erro" && est.limite && est.video) usarLink("https://youtu.be/" + est.video.id);  // assinou: o vídeo volta, pronto para dublar
 });
-for (const i of ["plano-assinar", "er-assinar"]) $(i).onclick = () => abrirConta(true);
+for (const i of ["plano-assinar", "er-assinar", "e-assinar"]) $(i).onclick = () => abrirConta(true);
 async function recentes() {
   verPlano();
   try { dublados = await (await fetch("/api/lista")).json(); } catch (e) { return; }

@@ -273,8 +273,8 @@ def pasta_do(proj, idioma):
 
 
 def dublar(proj, op, rel, pedir_traducao):
-    """op: destino, tradutor, elenco {pessoa: voz}, nivel (qualidade da voz)."""
-    t0, idioma = time.time(), op["destino"]
+    """op: destino, tradutor, elenco {pessoa: voz}, nivel (qualidade da voz), ate (no plano grátis, dubla só até aí, em segundos)."""
+    t0, idioma, ate = time.time(), op["destino"], op.get("ate")
     if proj["origem"].split("-")[0] == idioma.split("-")[0]:
         raise RuntimeError(f"O vídeo já está em {tx.IDIOMAS[idioma]}. Escolha outro idioma para a dublagem.")
     pasta = pasta_do(proj, idioma)
@@ -282,21 +282,23 @@ def dublar(proj, op, rel, pedir_traducao):
     tmp.mkdir(parents=True, exist_ok=True)
     try:
         prontas = proj.setdefault("traducoes", {})
-        chave = (idioma, op["tradutor"])
+        chave = (idioma, op["tradutor"], ate)
+        fonte = dict(proj, falas=[s for s in proj["falas"] if s["ini"] < ate]) if ate else proj
         if chave not in prontas:  # trocar só as vozes não traduz de novo
             rel.etapa(1, "Traduzindo")
             if op["tradutor"] == "claude":
-                prontas[chave] = pedir_traducao(proj, idioma, rel)
+                prontas[chave] = pedir_traducao(fonte, idioma, rel)
             else:
-                textos = tradutor.traduzir(proj["falas"], proj["origem"], idioma, rel)
-                prontas[chave] = [dict(s, texto=t) for s, t in zip(proj["falas"], textos)]
+                textos = tradutor.traduzir(fonte["falas"], proj["origem"], idioma, rel)
+                prontas[chave] = [dict(s, texto=t) for s, t in zip(fonte["falas"], textos)]
         falas = [dict(s, ini0=s["ini"]) for s in prontas[chave]]
 
         rel.etapa(2, f"Preparando as vozes (qualidade {vl.NIVEIS[op['nivel']]['nome']})")
-        gravar_vozes(falas, op["elenco"], idioma, proj["duracao"], op["nivel"], rel)
+        duracao = min(proj["duracao"], ate) if ate else proj["duracao"]  # a faixa grátis acaba com a última fala
+        gravar_vozes(falas, op["elenco"], idioma, duracao, op["nivel"], rel)
         rel.etapa(3, "Encaixando cada fala no tempo")
         wav = tmp / "dublagem.wav"
-        montar_audio(falas, proj["duracao"], wav, rel)
+        montar_audio(falas, duracao, wav, rel)
 
         # tudo é feito na pasta temporária e só vai para “Meus vídeos” completo: parar no meio não deixa restos
         # nem estraga uma dublagem anterior do mesmo vídeo
@@ -307,7 +309,7 @@ def dublar(proj, op, rel, pedir_traducao):
         run_ffmpeg(["-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(pronta / "dublagem.m4a")])
         usadas = {s["pessoa"] for s in falas}
         (pronta / "info.json").write_text(json.dumps({
-            "id": proj["id"], "titulo": proj["titulo"], "canal": proj["canal"], "url": proj["url"], "duracao": proj["duracao"], "idioma": tx.IDIOMAS[idioma],
+            "id": proj["id"], "titulo": proj["titulo"], "canal": proj["canal"], "url": proj["url"], "duracao": proj["duracao"], "ate": ate, "idioma": tx.IDIOMAS[idioma],
             "vozes": list(dict.fromkeys(vz.voz_por_id(op["elenco"].get(p), idioma)["nome"] for p in sorted(usadas))),
             "criado": time.strftime("%Y-%m-%d %H:%M"),
         }, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -316,7 +318,7 @@ def dublar(proj, op, rel, pedir_traducao):
         for nome in ("legenda.srt", "dublagem.m4a", "info.json"):
             os.replace(pronta / nome, pasta / nome)
         res = {"pasta": str(pasta), "player": pasta.name}
-        res["tempo"] = fmt_dur(time.time() - t0)
+        res["tempo"], res["ate"] = fmt_dur(time.time() - t0), ate
         return res
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -17,8 +17,8 @@
   .colar:has(#entrada:focus) { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao), var(--sombra-leve); }
   .colar .entra { display:flex; gap:8px; } .colar input { flex:1; min-width:0; height:52px; border:0; outline:0; background:none; padding:0 16px; font-size:18px; text-overflow:ellipsis; } .colar .entra .bt { min-height:52px; }
   .de-onde { flex:none; display:flex; align-items:center; gap:12px; padding-left:12px; cursor:text; } .de-onde .yt { width:31px; height:22px; } .de-onde .elo { width:20px; height:20px; color:var(--suave); } .colar .de-onde + input { padding-left:4px; }
-  #plano { margin-top:12px; text-align:center; } #plano .link { border:0; padding:0; background:none; color:var(--tinta); font-weight:600; text-decoration:underline; text-underline-offset:3px; } .vozes li.trancada label { opacity:.6; cursor:not-allowed; }
-  #form > .aviso { margin-top:10px; } .aviso.calmo { color:var(--tinta); }
+  #plano { margin-top:12px; text-align:center; } .vozes li.trancada label { opacity:.6; cursor:not-allowed; } .vozes em.assina { background:var(--leve); color:var(--suave); font-weight:500; }  /* o amarelo é da voz, não do plano */
+  #form > .aviso { margin-top:10px; }
   #previa { margin-top:8px; padding:16px 12px 12px; border-top:1px solid var(--linha); animation:abre .24s var(--sai); }
   @keyframes abre { from { opacity:0; transform:translateY(-6px); } }
   #previa h2 { font-size:16px; } #previa img { width:112px; }
@@ -67,7 +67,7 @@
   /* pronto */
   .selo { display:block; width:56px; height:56px; margin-bottom:18px; color:var(--ok); } .selo path { stroke-dasharray:1; stroke-dashoffset:0; animation:risca .45s .08s var(--sai) backwards; } @keyframes risca { from { stroke-dashoffset:1; } }
   @media (max-width:860px) { .opcoes, .roteiro { grid-template-columns:1fr; } }
-  @media (max-width:560px) { #t-inicio h1 { font-size:28px; } .colar .entra .bt { padding:0 16px; } .de-onde { gap:8px; padding-left:8px; } .de-onde .yt { width:25px; height:18px; } .de-onde .elo { width:18px; height:18px; } .linhas > div { grid-template-columns:1fr; gap:8px; } .video img { width:96px; } .estrelas { display:none; } }
+  @media (max-width:560px) { #t-inicio h1 { font-size:28px; } .colar .entra .bt { padding:0 16px; } .de-onde { gap:8px; padding-left:8px; } .de-onde .yt { width:25px; height:18px; } .de-onde .elo { width:18px; height:18px; } .linhas > div { grid-template-columns:1fr; gap:8px; } .estrelas { display:none; } }
 </style>
 </head>
 <body>
@@ -100,6 +100,7 @@
   <h1 tabindex="-1">Escolha a voz</h1>
   <p class="suave" id="e-ordem">Elas já estão na ordem em que mais combinam com o vídeo.</p>
   <p class="aviso calmo" id="e-aviso" role="status"></p>
+  <p class="nota" id="e-trancadas" hidden>Você pode ouvir todas as vozes. No plano grátis, a dublagem sai com a Helena. <button type="button" class="link" id="e-assinar">Assinar para usar todas</button></p>
   <ul class="vozes cartao" id="pessoas-lista" aria-label="Vozes"></ul>
   <div class="opcoes">
     <div class="campo"><label for="destino2">Dublar para</label><span class="caixa"><select id="destino2"></select></span></div>
@@ -134,6 +135,7 @@
   <svg class="selo" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M10 30l12 12L46 14"/></svg>
   <h1 tabindex="-1">Dublagem pronta</h1>
   <p class="suave" id="p-info"></p>
+  <p class="aviso calmo" id="p-parcial" hidden><span id="p-parcial-t"></span> <button type="button" class="link" id="p-assinar"></button></p>
   <p class="aviso" id="p-aviso" role="status"></p>
   <div class="acoes"><a class="bt forte grande" id="p-assistir"><i data-i="play"></i>Assistir</a><button class="bt grande" id="p-vozes">Trocar a voz</button><button class="bt grande quieto" id="p-outro">Dublar outro vídeo</button><button class="bt grande quieto" id="p-pasta">Abrir pasta</button></div>
 </section>

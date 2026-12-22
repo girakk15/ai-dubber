@@ -29,6 +29,7 @@ instalador/_indice/
 
 # uso do plano grátis neste computador
 /uso.json
+/teste.json
 
 # conta de quem usa
 /conta.dat

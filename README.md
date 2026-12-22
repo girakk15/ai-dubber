@@ -31,7 +31,8 @@ As vozes são geradas no seu computador, e a tradução automática também acon
 
 ## Planos
 
-- **Grátis:** até 3 vídeos por dia, de até 10 minutos, com uma voz.
+- **Teste grátis:** nos primeiros 7 dias, tudo liberado, sem precisar de conta.
+- **Grátis:** depois do teste, até 3 vídeos por dia, com uma voz. De vídeos com mais de 10 minutos, são dublados os 10 primeiros.
 - **Assinatura:** vídeos sem limite e todas as vozes, por R$ 2 por mês ou R$ 20 por ano, pelo Mercado Pago. Assine em **Conta**, dentro do programa.
 
 ## Pastas

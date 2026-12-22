@@ -89,8 +89,8 @@ async function abrirConta(assinar = false) {
   const planos = () => {
     const plano = (id, nome, preco, nota, marcado) => el("label", { className:"plano" }, el("input", { type:"radio", name:"plano", value:id, checked:marcado }), el("span", {}, el("b", {}, nome), ...(marcado ? [el("em", {}, "Mais barato")] : []), el("small", {}, nota)), el("strong", {}, preco));
     const c = el("input", { id:"c-pagador", type:"email", autocomplete:"email", required:true, value:conta.email }), vai = el("button", { className:"bt forte", textContent:"Ir para o pagamento" });
-    const f = el("form", {}, titulo(conta.assinante ? "Assinar de novo" : "Assine o AI Dubber"), el("p", {}, "Vídeos sem limite e todas as vozes."),
-      plano("anual", "Anual", "R$ 20", "Menos de R$ 1,70 por mês", true), plano("mensal", "Mensal", "R$ 2", "Cobrado todo mês", false),
+    const f = el("form", {}, titulo(conta.assinante ? "Assinar de novo" : "Assine o AI Dubber"), el("ul", { className:"ganhos" }, el("li", {}, "Vídeos sem limite por dia"), el("li", {}, "O vídeo inteiro, de qualquer tamanho"), el("li", {}, "Todas as vozes, para cada pessoa que fala")),
+      plano("anual", "Anual", "R$ 20", "R$ 1,67 por mês: 2 meses de graça", true), plano("mensal", "Mensal", "R$ 2", "Cobrado todo mês", false),
       el("label", { htmlFor:"c-pagador" }, "E-mail da sua conta no Mercado Pago"), c, el("p", { className:"nota" }, "Tem de ser o mesmo de lá, senão o pagamento é recusado. A assinatura renova sozinha, e você cancela aqui quando quiser."),
       erro, el("p", { className:"nota" }, "A assinatura é paga pelo Mercado Pago e segue a ", el("a", { href:"https://github.com/girakk15/ai-dubber/blob/main/PRIVACIDADE.md", target:"_blank", textContent:"política de privacidade" }), "."),
       el("div", { className:"linha" }, bt("Voltar", resumo), vai));

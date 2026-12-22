@@ -11,6 +11,7 @@
 <script src="/comum.js"></script>
 <style>
   main { max-width:1200px; }
+  header.video h1 { font-size:24px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .dupla { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:40px; margin-top:32px; align-items:start; }
   .agora { display:flex; align-items:center; gap:12px; } .agora h2 { font-size:24px; }
   .ponto { flex:none; width:12px; height:12px; border-radius:50%; background:var(--fala); transition:background-color .2s; } .ponto.ok { background:var(--voz); box-shadow:0 0 0 4px color-mix(in srgb, var(--voz) 35%, transparent); }
@@ -26,6 +27,7 @@
   #roteiro mark { background:none; color:inherit; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px 4px; margin-left:-4px; } #roteiro .vez mark { background:var(--voz); color:var(--na-voz); } #roteiro.andando li:not(.vez) { color:var(--suave); }
   #instalar { margin-top:20px; } #extensao { width:min(580px, calc(100vw - 32px)); } #extensao ol { margin:18px 0 0; padding-left:22px; display:grid; gap:12px; } #extensao code { overflow-wrap:anywhere; font-weight:600; } #extensao li .bt { min-height:30px; padding:0 10px; margin-left:8px; font-size:14px; } #extensao .nota { margin-top:18px; }
   #como { margin-top:32px; } #como ol { margin:12px 0 0; padding-left:22px; line-height:1.8; max-width:70ch; }
+  @media (max-width:560px) { header.video h1 { font-size:18px; } }
   @media (max-width:1000px) { .dupla { grid-template-columns:1fr; gap:28px; } #roteiro { height:320px; } }
 
 </style>
@@ -33,7 +35,7 @@
 <body>
 <script>casca("assistir")</script>
 <main>
-  <header class="video"><img id="capa" alt="" hidden><div><h1 id="titulo" style="font-size:24px">Carregando…</h1><p class="nota" id="detalhe"></p></div><button class="bt" id="vozes" hidden>Trocar a voz</button></header>
+  <header class="video"><img id="capa" alt="" hidden><div><h1 id="titulo">Carregando…</h1><p class="nota" id="detalhe"></p></div><button class="bt" id="vozes" hidden>Trocar a voz</button></header>
   <div class="dupla">
     <section>
       <div class="agora"><div class="ponto" id="ponto"></div><h2 id="estado" role="status">Carregando</h2></div>
@@ -42,6 +44,7 @@
       <div class="linha principal"><button class="bt forte grande" id="abrir" disabled><i data-i="play"></i>Assistir no YouTube</button><button class="bt" id="ligar" hidden>Desligar a voz</button></div>
       <div class="tira" id="faixa" aria-hidden="true"></div>
       <div class="tempos" aria-hidden="true"><span id="t-agora">0:00</span><span id="t-fim"></span></div>
+      <p class="aviso calmo" id="parcial" hidden><span id="parcial-t"></span> <a class="link" id="parcial-ir"></a></p>
       <div class="controles">
         <div><label for="volume">Volume da voz</label><input type="range" id="volume" min="0" max="100" value="100"></div>
         <div><label for="original">Som original do vídeo<span class="nota">O volume dele é o do próprio YouTube.</span></label><input type="checkbox" id="original"></div>

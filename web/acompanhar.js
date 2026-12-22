@@ -267,9 +267,24 @@ function lerSrt(txt) {
     return { ini:t(a), fim:t(z), txt:l.slice(i + 1).join(" ") };
   }).filter(Boolean);
 }
-let naVez = null, mexeu = -1e9;
+// plano grátis em vídeo longo: a voz para nos primeiros minutos, e o resto é dublado por quem assina
+function parcial() {
+  $("parcial").hidden = !info.ate;
+  if (!info.ate) return;
+  const ja = conta.assinante;
+  $("parcial-t").textContent = `A dublagem vai até ${dur(info.ate)}` + (ja ? ", do plano grátis." : ". O plano grátis dubla os primeiros minutos; depois, o vídeo segue com o som original.");
+  $("parcial-ir").textContent = ja ? "Dublar o vídeo inteiro" : "Assinar para dublar o vídeo inteiro";
+  $("parcial-ir").href = ja ? "/?link=" + info.id : "#";
+  $("parcial-ir").onclick = ja ? null : e => { e.preventDefault(); abrirConta(true); };
+}
+addEventListener("conta", () => { if (info) parcial(); });
+let naVez = null, mexeu = -1e9, passouDoFim = false;
 function legenda(t) {  // marca no roteiro a fala da vez e anda na linha do tempo
   const v = t == null ? null : Math.max(0, t - mem.atraso);
+  if (v != null && info && info.ate && v >= info.ate && !passouDoFim) {
+    passouDoFim = true;
+    avisarTela("A parte dublada acabou. O vídeo segue com o som original.", conta.assinante ? { acao:["Dublar o resto", () => ir("/?link=" + info.id)] } : { acao:["Assinar", () => abrirConta(true)] });
+  }
   if (v != null) {
     $("faixa").style.setProperty("--p", Math.min(1, v / fimDoVideo()));
     $("t-agora").textContent = dur(Math.floor(v));
@@ -392,6 +407,8 @@ comando("Trocar a voz", () => $("vozes").click(), { tecla:"V", quando:() => !$("
     info = i;
     tira($("faixa"), falas.map(f => [f.ini, f.fim]), fimDoVideo(), true);
     $("t-fim").textContent = dur(fimDoVideo());
+    await verConta();
+    parcial();
   } catch (e) { return estado("Não achei os arquivos desta dublagem"); }
   estado("Tudo pronto");
   const fonte = ligacao("/api/tocando");

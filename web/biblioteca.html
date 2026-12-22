@@ -56,8 +56,9 @@ function cartao(v) {
   c.querySelector("b").textContent = v.titulo;
   // só mostra o idioma quando foge do comum: repetir "Português (Brasil)" em todos não ajuda
   const outro = v.idioma && v.idioma !== "Português (Brasil)" ? v.idioma : "";
+  // o que ajuda a reconhecer vem antes; o tamanho, que só importa na hora de apagar, fica por último
+  c.querySelector(".pe span").prepend([m ? `${m[3]}/${m[2]}/${m[1]}` : "", outro, v.vozes && v.vozes.length ? "voz " + v.vozes.join(" e ") : ""].filter(Boolean).map(x => x + ", ").join(""));
   c.querySelector("strong").textContent = tamanho(v.bytes);
-  c.querySelector(".pe span").append(["", m ? `${m[3]}/${m[2]}/${m[1]}` : "", outro, v.vozes ? v.vozes.join(" e ") : ""].filter((x, i) => !i || x).join(", "));
   if (escolhendo) {
     const s = document.createElement("input");
     s.type = "checkbox";
