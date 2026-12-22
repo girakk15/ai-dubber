@@ -1,10 +1,29 @@
+<div align="center">
+
+<img src="web/icones/microfone.png" alt="" width="88">
+
 # AI Dubber
 
-Ouça vídeos do YouTube em português. O AI Dubber lê a transcrição do vídeo, traduz, cria a narração no seu computador e toca a voz junto com o vídeo, no site do YouTube.
+**Ouça vídeos do YouTube em português.**
 
-- A voz pausa, pula e muda de velocidade junto com o vídeo.
-- Dez vozes, masculinas e femininas, em três níveis de qualidade.
-- Tradução automática pelo navegador ou pela IA de sua preferência.
+O AI Dubber lê a transcrição do vídeo, traduz, cria a narração no seu computador<br>e toca a voz junto com o vídeo, no próprio YouTube.
+
+[**Baixar para Windows**](https://github.com/girakk15/ai-dubber/releases/latest) · [Site](https://girakk15.github.io/ai-dubber/) · [Ouvir as vozes](https://girakk15.github.io/ai-dubber/#vozes)
+
+[![Versão](https://img.shields.io/github/v/release/girakk15/ai-dubber?label=vers%C3%A3o&color=0f172a)](https://github.com/girakk15/ai-dubber/releases/latest)
+![Windows](https://img.shields.io/badge/Windows-0f172a?logo=windows&logoColor=white)
+[![Grátis por 7 dias](https://img.shields.io/badge/gr%C3%A1tis-7%20dias%20com%20tudo-ffd84d?labelColor=0f172a)](#planos)
+
+<img src="docs/imagens/programa.gif" alt="O AI Dubber recebendo um link do YouTube, escolhendo a voz, gravando a dublagem e mostrando que ficou pronta" width="840">
+
+</div>
+
+## O que ele faz
+
+- **A voz acompanha o vídeo:** pausa, pula e muda de velocidade junto com ele.
+- **Dez vozes**, masculinas e femininas, em três níveis de qualidade.
+- **Tradução automática** pelo navegador, ou pela IA de sua preferência.
+- **Tudo no seu computador:** o vídeo não é baixado, só o texto das falas.
 
 ## Requisitos
 
@@ -15,7 +34,7 @@ Ouça vídeos do YouTube em português. O AI Dubber lê a transcrição do víde
 
 ## Como instalar
 
-1. Baixe o `AI-Dubber-...-instalador.exe` da [versão mais recente](https://github.com/girakk15/ai-dubber/releases/latest) e abra. Não precisa de senha de administrador.
+1. Baixe o `AI-Dubber-...-instalador.exe` da [versão mais recente](https://github.com/girakk15/ai-dubber/releases/latest) e abra. Não precisa de senha de administrador. Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e depois em **Executar assim mesmo**.
 2. Cole o link do YouTube e clique em **Dublar**.
 3. Quando terminar, clique em **Assistir** e depois em **Assistir no YouTube**.
 
@@ -24,6 +43,12 @@ O programa avisa quando sai uma versão nova. Ele só aceita versões assinadas 
 Para rodar direto do código: em **Code**, clique em **Download ZIP**, extraia a pasta e abra `iniciar.bat`. Na primeira vez, ele instala o que falta e cria um atalho na área de trabalho.
 
 Não deixe o volume do YouTube no zero: sem som, o Windows não enxerga o vídeo. A extensão opcional, na pasta `extensao`, resolve isso.
+
+## O site
+
+A página do AI Dubber, com as amostras das vozes e os planos, fica em **[girakk15.github.io/ai-dubber](https://girakk15.github.io/ai-dubber/)**. O código dela está na pasta `docs/`.
+
+<div align="center"><img src="docs/imagens/site.gif" alt="O site do AI Dubber: abertura, amostras das vozes, planos e download" width="760"></div>
 
 ## Privacidade
 
@@ -53,3 +78,5 @@ As vozes são geradas no seu computador, e a tradução automática também acon
 O código é público para leitura, mas não pode ser alterado nem redistribuído. Veja a [licença](LICENSE.md) e as [condições de uso das vozes](licencas/CONDICOES-DE-USO.txt).
 
 As vozes e as traduções são geradas por inteligência artificial e podem conter erros. Use somente conteúdo que você tem direito de usar. O AI Dubber é independente e não tem ligação com o YouTube nem com o Google.
+
+O vídeo da demonstração é [Tears of Steel](https://mango.blender.org), © Blender Foundation, sob a licença [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
