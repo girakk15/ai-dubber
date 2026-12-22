@@ -136,3 +136,7 @@ footer.pe a:hover { color:var(--tinta); } footer.pe p { flex-basis:100%; margin-
   .j-barra span:not(.j-marca) { display:none; } .j-titulo { font-size:var(--f20); } .j-colar { margin:var(--e24) var(--e16) 0; }
 }
 @media (prefers-reduced-motion:reduce) { *, ::before, ::after { animation:none !important; transition:none !important; } }
+
+/* ---- aviso para quem abre o site no celular: o programa é só para computador com Windows */
+.aviso-celular { margin-top:var(--e16); padding:var(--e12) var(--e16); border-radius:var(--c12); background:var(--leve); font-size:var(--f14); font-weight:600; }
+#baixar .suave { margin-top:var(--e8); }

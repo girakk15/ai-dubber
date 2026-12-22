@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Dubber: ouça vídeos do YouTube em português</title>
-<meta name="description" content="Programa grátis para Windows que traduz e dubla vídeos do YouTube em português. A voz é criada no seu computador e toca junto com o vídeo.">
+<title>AI Dubber: vídeos do YouTube dublados em português</title>
+<meta name="description" content="Programa para Windows que dubla em português vídeos do YouTube em outras línguas. Cole o link, e a voz dublada toca junto com o vídeo, no próprio YouTube. Grátis para começar.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -26,13 +26,14 @@
 </header>
 <main>
   <section id="heroi">
-    <h1>Ouça vídeos do YouTube em português</h1>
-    <p class="suave lead">O AI Dubber traduz as falas do vídeo e cria a narração no seu computador. A voz toca junto com o vídeo, no próprio YouTube.</p>
+    <h1>Vídeos do YouTube dublados em português</h1>
+    <p class="suave lead">Achou um vídeo bom, mas ele está em inglês, espanhol ou japonês? Cole o link no AI Dubber. Ele traduz as falas, grava a dublagem no seu computador e a voz em português toca junto com o vídeo, no próprio YouTube.</p>
     <div class="acoes centro">
       <a class="bt forte grande" href="https://github.com/girakk15/ai-dubber/releases/latest" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Baixar para Windows</a>
       <a class="bt grande quieto" href="#vozes"><svg class="i play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg>Ouvir as vozes</a>
     </div>
-    <p class="nota centro">Grátis · Windows · Baixado do GitHub</p>
+    <p class="nota centro">Grátis para começar · Programa para computador com Windows</p>
+    <p class="aviso-celular centro" hidden>Você está no celular. O AI Dubber ainda não tem versão para celular: abra este site no computador para baixar.</p>
 
     <!-- desenho da tela inicial do programa, só para mostrar -->
     <figure class="tela-app" aria-label="A tela inicial do programa">
@@ -47,18 +48,18 @@
 
   <section id="como" aria-labelledby="como-t">
     <h2 id="como-t">Como funciona</h2>
-    <ol class="roteiro"><li><b>Cole o link do YouTube.</b> O vídeo não é baixado, só o texto das falas.</li><li><b>O AI Dubber traduz e grava as vozes</b> no seu computador.</li><li><b>Assista no YouTube</b>, com a voz dublada tocando junto.</li></ol>
+    <ol class="roteiro"><li><b>Cole o link do vídeo.</b> Ele não é baixado: o programa lê só a transcrição das falas.</li><li><b>O AI Dubber traduz e grava a dublagem</b> no seu computador.</li><li><b>Assista no YouTube</b>, com a voz em português tocando junto.</li></ol>
     <ul class="recursos">
-      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><div><b>Acompanha o vídeo</b><p class="suave">A voz pausa, pula e muda de velocidade junto com ele.</p></div></li>
-      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><div><b>Dez vozes</b><p class="suave">Masculinas e femininas, em três níveis de qualidade.</p></div></li>
-      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><div><b>Tradução do seu jeito</b><p class="suave">Automática, ou pela IA de sua preferência.</p></div></li>
-      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg><div><b>No seu computador</b><p class="suave">As vozes e a tradução automática são feitas nele.</p></div></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><div><b>Acompanha o vídeo</b><p class="suave">Pausou, pulou ou acelerou o vídeo? A dublagem vai junto.</p></div></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><div><b>Dez vozes</b><p class="suave">Cinco masculinas e cinco femininas, em três níveis de qualidade.</p></div></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><div><b>Tradução do seu jeito</b><p class="suave">A automática, feita no computador, ou a da IA que você já usa.</p></div></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg><div><b>Feito no seu computador</b><p class="suave">As vozes e a tradução automática rodam nele, sem fila e sem servidor.</p></div></li>
     </ul>
   </section>
 
   <section id="vozes" aria-labelledby="vozes-t">
     <h2 id="vozes-t">Ouça as vozes</h2>
-    <p class="suave">Amostras em português, do jeito que saem no programa.</p>
+    <p class="suave">Cada voz dizendo uma fala famosa do cinema, do jeito que sai no programa.</p>
     <ul class="vozes cartao" id="lista-vozes"></ul>
   </section>
 
@@ -75,6 +76,8 @@
     <img src="microfone.svg" alt="" width="40" height="40">
     <div>
       <h2 id="baixar-t">Baixe o AI Dubber</h2>
+      <p class="suave">É um programa para computador com Windows. Ainda não dá para instalar no celular, no tablet nem no Mac.</p>
+      <p class="aviso-celular" hidden>Você está no celular: abra este site no computador para baixar.</p>
       <ol class="passos">
         <li>Na página do GitHub, baixe o arquivo que termina em <b>instalador.exe</b>.</li>
         <li>Abra o arquivo. Não precisa de senha de administrador. Se o Windows avisar que o editor é desconhecido, clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</li>
@@ -97,5 +100,6 @@
 </footer>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gh" viewBox="0 0 16 16"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.55-.17.55-.38 0-.19-.01-.82-.01-1.490-2.010.37-2.530-.49-2.690-.94-.09-.23-.48-.94-.82-1.130-.28-.15-.68-.52-.01-.53.63-.01 1.080.58 1.230.82.72 1.210 1.870.87 2.330.66.07-.52.28-.87.51-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.08-.2-.36-1.020.08-2.120 0 0 .67-.21 2.200.82.64-.18 1.320-.27 2-.27.68 0 1.360.09 2 .27 1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.08 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480 0 1.070-.01 1.930-.01 2.200 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></symbol></svg>
 <script src="vozes.js"></script>
+<script>if (matchMedia("(pointer:coarse) and (hover:none)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) for (const p of document.querySelectorAll(".aviso-celular")) p.hidden = false;</script>
 </body>
 </html>
