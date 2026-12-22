@@ -31,6 +31,7 @@ $("vozes").onclick = async () => {
 function estado(t, explica = "", ok = false) {
   if ($("estado").textContent !== t) $("estado").textContent = t;
   $("explica").textContent = explica;
+  $("explica").classList.toggle("solta", !explica && !ok && t !== "Carregando");  // tocando, o espaço fica guardado para nada pular
   $("ponto").className = "ponto" + (ok ? " ok" : "");
   clima(ok ? "ouvindo" : { "Tudo pronto":"pronto", "É este vídeo?":"pronto", "Pausado":"pausado", "Voz desligada":"pausado", "Falta um clique":"pausado", "Anúncio":"pausado", "Vídeo fechado":"calmo",
     "Abrindo o vídeo":"lendo", "Esperando o vídeo":"lendo", "Carregando o vídeo":"lendo", "Carregando":"lendo" }[t] || "erro");

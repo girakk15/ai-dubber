@@ -11,15 +11,16 @@
 <script src="/comum.js"></script>
 <style>
   main { max-width:1280px; }
-  .topo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:32px; } .topo p { margin-top:4px; } .topo .linha { flex-wrap:nowrap; }
+  .topo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--e16); margin-bottom:var(--e32); } .topo p { margin-top:var(--e4); } .topo .linha { flex-wrap:nowrap; }
   .busca { position:relative; } .busca input { width:280px; }
-  .item .pe { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:4px; color:var(--suave); font-size:14px; } .item .pe span { padding-top:4px; } .item .pe strong { font-weight:400; white-space:nowrap; }
-  .lixo { display:grid; place-items:center; width:32px; height:32px; margin-right:-6px; padding:0; border:0; border-radius:7px; background:none; color:var(--suave); flex:none; opacity:0; transition:opacity .12s; } .item:hover .lixo, .lixo:focus-visible { opacity:1; } .lixo:hover { background:light-dark(#fbe9e7, #43211f); color:var(--erro); } .lixo .i { width:18px; height:18px; }
+  .item .pe { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--e8); margin-top:var(--e4); color:var(--suave); font-size:var(--f14); } .item .pe span { padding-top:var(--e4); } .item .pe strong { font-weight:400; white-space:nowrap; }
+  .lixo { display:grid; place-items:center; width:32px; height:32px; margin-right:calc(-1 * var(--e8)); padding:0; border:0; border-radius:var(--c8); background:none; color:var(--suave); flex:none; opacity:0; transition:opacity .12s; } .item:hover .lixo, .lixo:focus-visible { opacity:1; } .lixo:hover { background:light-dark(#fbe9e7, #43211f); color:var(--erro); } .lixo .i { width:18px; height:18px; }
   @media (hover:none) { .lixo { opacity:1; } }
-  .item > input { position:absolute; z-index:1; left:8px; top:8px; width:24px; height:24px; margin:0; } .item:has(> input:checked) .capa { outline:3px solid var(--acao); outline-offset:2px; }
-  #vazio { font-size:18px; } #vazio-ir { margin-top:16px; }
-  .fita { position:fixed; z-index:3; left:50%; bottom:24px; translate:-50%; display:flex; align-items:center; gap:10px; padding:10px 10px 10px 20px; border:1px solid var(--linha); border-radius:14px; background:var(--sobre); box-shadow:var(--sombra); animation:entra .2s var(--sai); } .fita span { margin-right:14px; white-space:nowrap; } .escolhendo main { padding-bottom:120px; }
-  @media (max-width:860px) { .fita { width:calc(100vw - 24px); flex-wrap:wrap; } .busca input { width:180px; } }
+  .item > input { position:absolute; z-index:1; left:var(--e8); top:var(--e8); width:24px; height:24px; margin:0; } .item:has(> input:checked) .capa { outline:3px solid var(--acao); outline-offset:2px; }
+  #vazio { font-size:var(--f20); } #vazio-ir { margin-top:var(--e16); }
+  /* barra flutuante: canto 20 e folga 8, então os botões de dentro ficam com 12 */
+  .fita { position:fixed; z-index:3; left:50%; bottom:var(--e24); translate:-50%; display:flex; align-items:center; gap:var(--e8); padding:var(--e8) var(--e8) var(--e8) var(--e24); border:1px solid var(--linha); border-radius:var(--c20); background:var(--sobre); box-shadow:var(--sombra); animation:entra .2s var(--sai); } .fita span { margin-right:var(--e16); white-space:nowrap; } .escolhendo main { padding-bottom:120px; }
+  @media (max-width:860px) { .fita { width:calc(100vw - var(--e24)); flex-wrap:wrap; } .busca input { width:180px; } }
 </style>
 </head>
 <body>

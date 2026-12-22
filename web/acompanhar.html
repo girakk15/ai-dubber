@@ -11,24 +11,26 @@
 <script src="/comum.js"></script>
 <style>
   main { max-width:1200px; }
-  header.video h1 { font-size:24px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .dupla { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:40px; margin-top:32px; align-items:start; }
-  .agora { display:flex; align-items:center; gap:12px; } .agora h2 { font-size:24px; }
+  /* hierarquia: o nome do vídeo é o título da tela (24); o que a voz está fazendo vem logo abaixo, um degrau menor (20) */
+  header.video h1 { font-size:var(--f24); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .dupla { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:var(--e48); margin-top:var(--e32); align-items:start; }
+  .agora { display:flex; align-items:center; gap:var(--e12); } .agora h2 { font-size:var(--f20); }
   .ponto { flex:none; width:12px; height:12px; border-radius:50%; background:var(--fala); transition:background-color .2s; } .ponto.ok { background:var(--voz); box-shadow:0 0 0 4px color-mix(in srgb, var(--voz) 35%, transparent); }
-  #explica { margin-top:6px; min-height:3em; } #este { margin-top:12px; }
-  .principal { margin-top:16px; } #ligar { min-height:48px; }
-  .tira { margin-top:28px; } .tempos { display:flex; justify-content:space-between; margin-top:6px; font-size:13px; color:var(--suave); font-variant-numeric:tabular-nums; }
-  .controles { display:grid; gap:14px; margin-top:24px; font-size:15px; } .controles > div { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:40px; } .controles input { width:min(200px, 45%); } .controles input[type=checkbox] { width:22px; height:22px; margin:0; flex:none; } .controles .nota { display:block; }
-  .ajuste { display:flex; align-items:center; gap:6px; } .ajuste .bt { min-height:34px; padding:0 12px; font-size:14px; } .ajuste output { min-width:58px; text-align:center; }
+  /* com a voz tocando a explicação vai e volta: o espaço fica guardado para nada pular. Nos outros estados, vazia, ela some */
+  #explica { margin-top:var(--e4); min-height:3em; } #explica.solta { min-height:0; } #este { margin-top:var(--e12); }
+  .principal { margin-top:var(--e24); } #ligar { min-height:48px; }
+  .tempos { display:flex; justify-content:space-between; margin-top:var(--e8); font-size:var(--f13); color:var(--suave); font-variant-numeric:tabular-nums; }
+  .controles { display:grid; gap:var(--e16); margin-top:var(--e24); } .controles > div { display:flex; align-items:center; justify-content:space-between; gap:var(--e16); min-height:40px; } .controles input { width:min(200px, 45%); } .controles input[type=checkbox] { width:22px; height:22px; margin:0; flex:none; } .controles .nota { display:block; }
+  .ajuste { display:flex; align-items:center; gap:var(--e8); } .ajuste .bt { min-height:32px; padding:0 var(--e12); font-size:var(--f14); } .ajuste output { min-width:58px; text-align:center; }
   /* o roteiro: a fala da vez fica marcada, como no texto de quem dubla */
-  .texto { padding:0; overflow:hidden; } .texto h2 { padding:16px 20px 12px; font-size:16px; border-bottom:1px solid var(--linha); }
-  #roteiro { list-style:none; margin:0; padding:12px; height:min(560px, calc(100vh - 290px)); min-height:260px; overflow:auto; scrollbar-width:thin; position:relative; }
-  #roteiro li { display:grid; grid-template-columns:48px 1fr; gap:8px; padding:8px; border-radius:8px; font-size:17px; line-height:1.45; } #roteiro small { padding-top:3px; font-size:13px; color:var(--suave); font-variant-numeric:tabular-nums; }
-  #roteiro mark { background:none; color:inherit; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px 4px; margin-left:-4px; } #roteiro .vez mark { background:var(--voz); color:var(--na-voz); } #roteiro.andando li:not(.vez) { color:var(--suave); }
-  #instalar { margin-top:20px; } #extensao { width:min(580px, calc(100vw - 32px)); } #extensao ol { margin:18px 0 0; padding-left:22px; display:grid; gap:12px; } #extensao code { overflow-wrap:anywhere; font-weight:600; } #extensao li .bt { min-height:30px; padding:0 10px; margin-left:8px; font-size:14px; } #extensao .nota { margin-top:18px; }
-  #como { margin-top:32px; } #como ol { margin:12px 0 0; padding-left:22px; line-height:1.8; max-width:70ch; }
-  @media (max-width:560px) { header.video h1 { font-size:18px; } }
-  @media (max-width:1000px) { .dupla { grid-template-columns:1fr; gap:28px; } #roteiro { height:320px; } }
+  .texto { padding:0; overflow:hidden; } .texto h2 { padding:var(--e16) var(--e24) var(--e12); font-size:var(--f16); border-bottom:1px solid var(--linha); }
+  #roteiro { list-style:none; margin:0; padding:var(--e12); height:min(560px, calc(100vh - 290px)); min-height:260px; overflow:auto; scrollbar-width:thin; position:relative; }
+  #roteiro li { display:grid; grid-template-columns:48px 1fr; gap:var(--e8); padding:var(--e8); border-radius:var(--c8); } #roteiro small { padding-top:3px; font-size:var(--f13); color:var(--suave); font-variant-numeric:tabular-nums; }
+  #roteiro mark { background:none; color:inherit; border-radius:var(--c6); box-decoration-break:clone; -webkit-box-decoration-break:clone; padding:1px var(--e4); margin-left:calc(-1 * var(--e4)); } #roteiro .vez mark { background:var(--voz); color:var(--na-voz); } #roteiro.andando li:not(.vez) { color:var(--suave); }
+  #instalar { margin-top:var(--e24); } #extensao { width:min(580px, calc(100vw - var(--e32))); } #extensao ol { margin:var(--e16) 0 0; padding-left:var(--e24); display:grid; gap:var(--e12); } #extensao code { overflow-wrap:anywhere; font-weight:600; } #extensao li .bt { min-height:32px; padding:0 var(--e12); margin-left:var(--e8); font-size:var(--f14); } #extensao .nota { margin-top:var(--e16); }
+  #como { margin-top:var(--e32); } #como ol { margin:var(--e12) 0 0; padding-left:var(--e24); line-height:1.8; max-width:70ch; }
+  @media (max-width:560px) { header.video h1 { font-size:var(--f20); } }
+  @media (max-width:1000px) { .dupla { grid-template-columns:1fr; gap:var(--e32); } #roteiro { height:320px; } }
 
 </style>
 </head>
