@@ -178,8 +178,9 @@ def situacao_pc(nivel=None):
             "memoria": {m: vl.cabe(m) for m in vl.MOTORES}}
 
 
-def recomendar(idioma, pessoa=None, categoria=None, nivel=None):
-    """Vozes do idioma, da que mais combina para a que menos combina (com o vídeo e com o PC), com 1 a 5 estrelas."""
+def recomendar(idioma, pessoa=None, categoria=None, nivel=None, sempre=None):
+    """Vozes do idioma, da que mais combina para a que menos combina (com o vídeo e com o PC), com 1 a 5 estrelas.
+    sempre: a voz de sempre do canal (quem.voz_do_canal). Vai para o começo da lista, sem mexer nas estrelas das outras."""
     pc, itens = situacao_pc(nivel), []
     for v in catalogo(idioma):
         nota, motivos = _nota(v, pessoa, categoria)
@@ -188,13 +189,23 @@ def recomendar(idioma, pessoa=None, categoria=None, nivel=None):
         if porque:  # o aviso de lentidão vem antes dos elogios
             motivos.insert(0 if desconto else len(motivos), porque)
         falta = vl.falta_baixar(v)
-        itens.append({"id": v["id"], "nome": v["nome"], "genero": v["genero"], "desc": v["desc"], "motor": v["motor"],
+        itens.append({"id": v["id"], "nome": v["nome"], "genero": v["genero"], "tom": v["tom"], "desc": v["desc"], "motor": v["motor"],
                       "familia": v["familia"], "peso": v["peso"], "min10": pc["min10"][v["motor"]], "baixar_mb": round(falta / 1e6),
                       "nota": round(nota, 2), "motivo": ", ".join(motivos[:2])})
     itens.sort(key=lambda i: -i["nota"])
     for i in itens:  # a melhor do idioma vale 5; as outras caem conforme a distância
         i["estrelas"] = max(1, min(5, round(5 - 1.6 * (itens[0]["nota"] - i["nota"]))))
+    de_sempre = next((i for i in itens if i["id"] == sempre and _vale_sempre(i, pessoa)), None)
+    if de_sempre:
+        itens.remove(de_sempre)
+        itens.insert(0, dict(de_sempre, motivo="a voz de sempre neste canal", sempre=True))
     return itens
+
+
+def _vale_sempre(v, pessoa):
+    """A voz de sempre só vale se ainda roda aqui e combina com quem fala (o canal pode ter mudado de apresentador)."""
+    tom = (pessoa or {}).get("tom")
+    return vl.cabe(v["motor"]) and (v["motor"] == "supertonic" or not v["baixar_mb"]) and (not tom or tom == v["genero"])
 
 
 def peso_indicado(nivel=None):
@@ -206,13 +217,43 @@ def peso_indicado(nivel=None):
     return "leve"
 
 
-def escolher_elenco(idioma, pessoas, categoria=None, nivel=None):
-    """Uma voz diferente para cada pessoa; quem fala mais escolhe primeiro.
+DISTINTAS = 4.0  # semitons: abaixo disso, duas vozes do mesmo gênero confundem quem ouve (Caio e Renato estão a 2,3)
+
+
+def distancia(a, b):
+    """O quanto duas vozes soam diferentes, em semitons. De gênero diferente, contam como bem diferentes."""
+    if a["genero"] != b["genero"]:
+        return 12.0
+    return abs(12 * math.log2(a["tom"] / b["tom"]))
+
+
+def escolher_elenco(idioma, pessoas, categoria=None, nivel=None, sempre=None):
+    """Uma voz para cada pessoa, bem diferentes entre si. A pessoa 0 (quem fala primeiro, quase sempre o dono do canal)
+    fica com a voz de sempre do canal, quando há. O elenco é escolhido junto, e não uma pessoa de cada vez: senão a
+    primeira pega a melhor para si e deixa a segunda sem nenhuma que se distinga dela.
     Sozinho, o programa só escolhe vozes já baixadas (ou as Supertonic, as de sempre): nunca começa um download grande sem a pessoa pedir."""
-    usadas, elenco = set(), {}
-    for p in sorted(pessoas, key=lambda p: -p.get("parte", 0)):
-        lista = [v for v in recomendar(idioma, p, categoria, nivel) if v["motor"] == "supertonic" or not v["baixar_mb"]]
-        v = ([v for v in lista if v["id"] not in usadas] or lista)[0]
-        usadas.add(v["id"])
-        elenco[p["id"]] = v["id"]
-    return elenco
+    cat = {v["id"]: v for v in catalogo(idioma)}
+    ordem = sorted(pessoas, key=lambda p: (not (sempre and p["id"] == 0), -p.get("parte", 0)))
+    opcoes = []
+    for p in ordem:
+        lista = [v for v in recomendar(idioma, p, categoria, nivel, sempre if p["id"] == 0 else None)
+                 if v["motor"] == "supertonic" or not v["baixar_mb"]]
+        opcoes.append(lista[:1] if lista[:1] and lista[0].get("sempre") else lista[:10])
+    # busca em feixe: guarda os melhores elencos parciais e vai somando pessoas
+    feixe = [(0.0, [])]
+    for k, lista in enumerate(opcoes):
+        peso = 1 + ordem[k].get("parte", 0)  # quem fala mais pesa mais: a voz dela é a que mais se ouve
+        novos = []
+        for nota, ja in feixe:
+            for v in lista:
+                if v["id"] in (x["id"] for x in ja) and len(lista) > len(ja):
+                    continue
+                eu, n = cat[v["id"]], nota + peso * v["nota"]
+                for outra in ja:  # perto demais de outra voz da conversa: parece a mesma pessoa
+                    n -= 1.0 * max(0.0, DISTINTAS - distancia(eu, cat[outra["id"]]))
+                if ja and eu["motor"] == cat[ja[0]["id"]]["motor"]:
+                    n += 0.2  # da mesma família da primeira: a qualidade não muda de uma pessoa para outra
+                novos.append((n, ja + [v]))
+        feixe = sorted(novos, key=lambda x: -x[0])[:40]
+    melhor = feixe[0][1]
+    return {p["id"]: v["id"] for p, v in zip(ordem, melhor)}

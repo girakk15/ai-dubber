@@ -47,39 +47,89 @@ def escolher_legenda(info, destino="pt-BR"):
     return None, None, None
 
 
+# marca de que outra pessoa começou a falar, no começo da linha: ">>" (a automática e a de TV), "- " (a de filme) e
+# "NOME:" (a feita por pessoa). O nome só vale se aparecer mais de uma vez: "Note:" e "Step 1:" aparecem uma
+_MARCA = re.compile(r"^\s*(?:>>+|[-–—](?=\s))\s*")
+_ROTULO = re.compile(r"^\s*(?:>>+\s*)?([A-ZÀ-Ý][\wÀ-ÿ'.-]*(?:\s[A-ZÀ-Ý][\wÀ-ÿ'.-]*){0,2})\s*:\s+(?=\S)")
+
+
+def _linhas(txt):
+    """Divide o texto de um trecho da legenda nas linhas que começam outra pessoa. Devolve [(texto, troca?, nome)]."""
+    saida = []
+    for linha in txt.split("\n"):
+        linha = linha.strip()
+        if not linha:
+            continue
+        nome, troca = None, False
+        m = _ROTULO.match(linha)
+        if m and len(m[1]) <= 30 and not re.search(r"\d", m[1]):
+            nome, troca, linha = m[1].strip(), True, linha[m.end():]
+            nome = nome if len(nome) <= 3 else nome.title()  # "TK" é sigla; "JOHN SMITH" vira John Smith
+        else:
+            m = _MARCA.match(linha)
+            if m:
+                troca, linha = True, linha[m.end():]
+        if troca or not saida:
+            saida.append([linha, troca, nome])
+        else:
+            saida[-1][0] += " " + linha
+    return [(re.sub(r"\s+", " ", t).strip(), tr, n) for t, tr, n in saida if t.strip()]
+
+
 def ler_json3(dados, automatica):
-    """Transforma a legenda do YouTube em palavras com tempo."""
+    """Transforma a legenda do YouTube em palavras com tempo. Devolve (palavras, trocas), em que trocas são os
+    momentos em que outra pessoa começa a falar: [(segundos, nome ou None)]."""
     eventos = dados.get("events") or []
+    trocas = []
     if not automatica:
         trechos = []
         for e in eventos:
-            txt = re.sub(r"\s+", " ", "".join(s.get("utf8", "") for s in e.get("segs") or [])).strip()
-            if not txt or re.fullmatch(r"[\[\(♪].*[\]\)♪]", txt):
+            txt = "".join(s.get("utf8", "") for s in e.get("segs") or [])
+            if not txt.strip() or re.fullmatch(r"[\[\(♪].*[\]\)♪]", re.sub(r"\s+", " ", txt).strip()):
                 continue
             ini = e.get("tStartMs", 0) / 1000
-            trechos.append([ini, ini + e.get("dDurationMs", 0) / 1000, txt])
+            dur = e.get("dDurationMs", 0) / 1000
+            partes = _linhas(txt)
+            total = sum(len(t) for t, _, _ in partes) or 1
+            t = ini
+            for texto, troca, nome in partes:  # duas pessoas no mesmo trecho dividem o tempo dele
+                d = dur * len(texto) / total
+                if troca:
+                    trocas.append((t, nome))
+                trechos.append([t, t + d, texto])
+                t += d
         for a, b in zip(trechos, trechos[1:]):
             a[1] = max(a[0] + 0.05, min(a[1], b[0]))
-        return tx.palavras_de_trechos(trechos)
+        nomes = [n for _, n in trocas if n]
+        trocas = [(t, n if n and nomes.count(n) > 1 else None) for t, n in trocas]
+        return tx.palavras_de_trechos(trechos), trocas
 
     ws = []
     for e in eventos:
         if not e.get("segs") or e.get("aAppend"):
             continue
+        marca = False
         for s in e["segs"]:
-            w = re.sub(r"^>>\s*", "", s.get("utf8", "").strip())
+            w = s.get("utf8", "").strip()
+            if ">>" in w:
+                marca = True
+                w = w.replace(">>", " ").strip()
             if w and not re.fullmatch(r"\[.*\]", w):
-                ws.append(((e.get("tStartMs", 0) + s.get("tOffsetMs", 0)) / 1000, w))
+                t = (e.get("tStartMs", 0) + s.get("tOffsetMs", 0)) / 1000
+                if marca:  # a troca vale na primeira palavra depois do ">>"
+                    trocas.append((t, None))
+                    marca = False
+                ws.append((t, w))
     ws.sort(key=lambda p: p[0])
     saida = []
     for i, (t, w) in enumerate(ws):
         fim = t + 0.25 + 0.05 * len(w)
         saida.append((t, min(fim, ws[i + 1][0]) if i + 1 < len(ws) else fim, w))
-    return saida
+    return saida, trocas
 
 
 def pegar(url, destino, rel, de_novo=True):
-    """Devolve (palavras com tempo, idioma, dados do vídeo)."""
+    """Devolve (palavras com tempo, idioma, dados do vídeo, trocas de pessoa)."""
     try:
         with _ydl() as ydl:
             info = ydl.extract_info(url, download=False)
@@ -90,7 +140,7 @@ def pegar(url, destino, rel, de_novo=True):
                 if _base(destino) in tem:
                     raise RuntimeError(f"Este vídeo já está em {tx.IDIOMAS[destino]}. Escolha outro idioma em “Dublar para”.")
                 raise RuntimeError("Este vídeo não tem transcrição no YouTube, ou não está disponível.")
-            palavras = ler_json3(json.loads(ydl.urlopen(endereco).read().decode("utf-8")), auto)
+            palavras, trocas = ler_json3(json.loads(ydl.urlopen(endereco).read().decode("utf-8")), auto)
     except RuntimeError:
         raise
     except Exception as ex:
@@ -103,4 +153,4 @@ def pegar(url, destino, rel, de_novo=True):
     if not palavras:
         raise RuntimeError("A transcrição deste vídeo está vazia.")
     rel.log(f"Transcrição {'automática' if auto else 'feita por pessoa'} em {idioma}: {len(palavras)} palavras.")
-    return palavras, idioma, info
+    return palavras, idioma, info, trocas

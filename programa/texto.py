@@ -129,11 +129,12 @@ def _cortar(ps):
     return _cortar(ps[:melhor]) + _cortar(ps[melhor:])
 
 
-def montar_falas(palavras, pessoa_de=None, sem_espaco=False):
-    """Junta as palavras em frases completas, separando quando muda a pessoa."""
+def montar_falas(palavras, turnos=None, sem_espaco=False):
+    """Junta as palavras em frases completas, separando quando muda a vez de falar.
+    turnos: para cada palavra, o número da vez (conversa.py). Cada fala guarda o seu em "turno"; a pessoa vem depois."""
     if not palavras:
         return []
-    quem = pessoa_de(palavras) if pessoa_de else [0] * len(palavras)
+    quem = list(turnos) if turnos else [0] * len(palavras)
     # a troca de pessoa quase sempre cai entre frases: puxa a fronteira até o ponto mais próximo
     i = 1
     while i < len(palavras):
@@ -168,14 +169,14 @@ def montar_falas(palavras, pessoa_de=None, sem_espaco=False):
     falas = []
     for f in frases:
         for ps in _cortar([palavras[i] for i in f]):
-            falas.append({"ini": ps[0][0], "fim": ps[-1][1], "pessoa": quem[f[0]],
+            falas.append({"ini": ps[0][0], "fim": ps[-1][1], "pessoa": 0, "turno": quem[f[0]],
                           "orig": junta.join(p[2] for p in ps)})
-    # frases curtinhas seguidas da mesma pessoa ficam juntas: a entonação sai contínua
+    # frases curtinhas seguidas da mesma vez de falar ficam juntas: a entonação sai contínua
     saida = [falas[0]]
     for s in falas[1:]:
         a = saida[-1]
         pequeno = min(a["fim"] - a["ini"], s["fim"] - s["ini"]) < 3.0
-        if a["pessoa"] == s["pessoa"] and s["ini"] - a["fim"] < 0.5 and pequeno \
+        if a["turno"] == s["turno"] and s["ini"] - a["fim"] < 0.5 and pequeno \
                 and s["fim"] - a["ini"] < 10 and len(a["orig"]) + len(s["orig"]) < LETRAS_MAX:
             a["orig"] += junta + s["orig"]
             a["fim"] = s["fim"]
@@ -197,12 +198,17 @@ _EXEMPLO_BR = """
 [9003 | B | até 20 letras] Piece of cake!
 [9004 | A | até 45 letras] The lumber spine should stay neutral.
 Resposta:
-[9001-9002] Tira umas cinco libras e mantém as costas retas.
-[9003] Moleza!
-[9004] A coluna lombar tem que ficar neutra.
+{pessoas}[9001-9002{a}] Tira umas cinco libras e mantém as costas retas.
+[9003{b}] Moleza!
+[9004{a}] A coluna lombar tem que ficar neutra.
 (A frase partida virou uma só, as muletas saíram, a expressão ganhou equivalente e "lumber" era "lumbar".)
 </exemplo>
 """
+
+
+def _exemplo(com_quem):
+    return _EXEMPLO_BR.format(pessoas="Pessoas: A = homem, instrutor; B = mulher, aluna\n" if com_quem else "",
+                              a=" | A" if com_quem else "", b=" | B" if com_quem else "")
 
 
 def limite_letras(s, prox_ini, idioma):
@@ -237,34 +243,58 @@ def partes(falas, tam=FALAS_POR_PARTE):
     return saida
 
 
-def pedido_ia(falas, titulo, idioma, pessoas=None, canal="", parte=0, so=None):
-    """Texto pronto para colar no chat. `so` = lista de números que ainda faltam."""
+def pedido_ia(falas, titulo, idioma, pessoas=None, canal="", parte=0, so=None, quem=None):
+    """Texto pronto para colar no chat. `so` = lista de números que ainda faltam.
+    quem: com uma voz para cada pessoa, a IA confirma quem fala. {"marcas": a legenda marca as trocas?,
+    "letras": {número: letra} do que a IA já respondeu, "pessoas": {letra: descrição} do que ela já disse}."""
     lista = partes(falas)
     a, b = lista[parte]
     numeros = list(so) if so else list(range(a, b + 1))
     nome = IDIOMAS.get(idioma, idioma)
+    letras = (quem or {}).get("letras") or {}
+    letra = lambda n: letras.get(n) or letra_pessoa(falas[n - 1]["pessoa"])
     grupo = []
     for p in pessoas or []:
         tom = {"m": "voz grave, provavelmente homem", "f": "voz aguda, provavelmente mulher"}.get(p.get("tom"), "")
         grupo.append(f"{letra_pessoa(p['id'])} = pessoa {p['id'] + 1}" + (f" ({tom})" if tom else ""))
-    quem = ("Quem fala: " + "; ".join(grupo) + ". Confirme pelo contexto e acerte a concordância de gênero.\n"
-            if grupo else "")
+    if quem and quem.get("pessoas"):  # o que a IA já disse nas partes anteriores vale mais
+        grupo = [f"{k} = {v}" for k, v in sorted(quem["pessoas"].items())]
+    tem_quem = ("Quem fala: " + "; ".join(grupo) + ". Confirme pelo contexto e acerte a concordância de gênero.\n"
+                if grupo else "")
     linhas = []
     for n in numeros:
         s = falas[n - 1]
         prox = falas[n]["ini"] if n < len(falas) else s["fim"] + 2
-        linhas.append(f"[{n} | {letra_pessoa(s['pessoa'])} | até {limite_letras(s, prox, idioma)} letras] {s['orig']}")
+        linhas.append(f"[{n} | {letra(n)} | até {limite_letras(s, prox, idioma)} letras] {s['orig']}")
     antes = ""
     if numeros[0] > 1:
-        ctx = " ".join(s["orig"] for s in falas[max(0, numeros[0] - 5):numeros[0] - 1])
+        de = range(max(1, numeros[0] - 4), numeros[0])
+        ctx = " ".join((f"{letra(n)}: " if quem else "") + falas[n - 1]["orig"] for n in de)
         antes = f"<contexto>\nFalas logo antes, só para você se situar (não traduza): {ctx}\n</contexto>\n\n"
+    if quem:
+        sem = not quem.get("marcas")
+        regra_quem = f"""
+6. Quem fala
+- A letra de cada fala diz quem fala, e a voz de cada pessoa é diferente. {"A legenda não marca quem fala, então todas vieram com A." if sem else "Ela veio da legenda e pode estar errada, mais ainda nas falas curtas e logo depois de uma troca."} Descubra pelo contexto quem diz cada fala: quem pergunta, quem responde, quem é chamado pelo nome, quem fala de si.
+- {"Se na mesma fala uma pessoa pergunta e outra responde, escreva o número duas vezes, uma linha para cada pessoa, na ordem em que falam." if sem else "Se tiver certeza de que duas pessoas falam na mesma fala, escreva o número duas vezes, uma linha para cada pessoa, na ordem em que falam."}
+- Cada pessoa tem uma letra só, do começo ao fim. Letra nova (C, D...) só para quem ainda não falou.
+"""
+        formato = f"""Responda só com as falas, dentro de um bloco de código. Na primeira linha, quem é cada pessoa: a letra, homem ou mulher, e o papel ou o nome. Depois, uma fala por linha: o número entre colchetes, a letra de quem fala e o texto, sem o limite.
+Pessoas: A = homem, apresentador; B = mulher, convidada
+[{numeros[0]} | A] texto
+[{numeros[0] + 1} | B] texto"""
+    else:
+        regra_quem = ""
+        formato = f"""Responda só com as falas, uma por linha, dentro de um bloco de código: o número entre colchetes e o texto, sem a letra da pessoa nem o limite.
+[{numeros[0]}] texto
+[{numeros[0] + 1}] texto"""
     ex1, ex2 = numeros[0], numeros[0] + 1
     # nada depois das falas pode começar com número entre colchetes: ler_resposta tomaria por tradução
     return f"""Você é roteirista de dublagem. Adapte as falas de um vídeo para {nome}. Uma voz sintética vai ler sua resposta em voz alta, no tempo das falas originais, e quem assiste só ouve. Por isso o texto precisa soar como alguém falando e ser entendido de primeira.
 
 <video>
 Título: {titulo}
-{f'Canal: {canal}{chr(10)}' if canal else ''}{quem}</video>
+{f'Canal: {canal}{chr(10)}' if canal else ''}{tem_quem}</video>
 
 <regras>
 Se duas regras brigarem, vale a que vem primeiro.
@@ -289,12 +319,10 @@ Se duas regras brigarem, vale a que vem primeiro.
 5. Escrita para a voz
 - Números, medidas, símbolos, siglas técnicas e abreviações por extenso, como se fala.
 - Só letras e pontuação comum (vírgula, ponto, "?", "!"): a pontuação vira pausa e entonação.
-</regras>
-{_EXEMPLO_BR if idioma == 'pt-BR' else ''}
+{regra_quem}</regras>
+{_exemplo(bool(quem)) if idioma == 'pt-BR' else ''}
 <formato>
-Responda só com as falas, uma por linha, dentro de um bloco de código: o número entre colchetes e o texto, sem a letra da pessoa nem o limite.
-[{ex1}] texto
-[{ex2}] texto
+{formato}
 </formato>
 
 {antes}<falas>
@@ -305,7 +333,32 @@ Agora escreva a adaptação de todas as falas acima, até a {numeros[-1]}. Se n�
 
 
 # ---------------------------------------------------------------- resposta da IA
-_LINHA = re.compile(r"^\W{0,3}\[\s*(\d+)\s*(?:[-–—a]\s*(\d+))?\s*(?:\|[^\]]*)?\]\W{0,3}?\s*(.*)$")
+_LINHA = re.compile(r"^\W{0,3}\[\s*(\d+)\s*(?:[-–—a]\s*(\d+))?\s*(?:\|\s*(?:([A-Z]|P\d{1,2})\b)?[^\]]*)?\]\W{0,3}?\s*(.*)$")
+# a fala com a letra de quem fala (só com uma voz para cada pessoa): "letra␟texto", e as partes de uma fala dividida
+# entre duas pessoas separadas por ␞. Sem letra, é só o texto, como sempre foi
+_QUEM, _PARTE = "\x1f", "\x1e"
+
+
+def pedacos(valor):
+    """[(letra ou None, texto)] de uma fala guardada."""
+    saida = []
+    for p in valor.split(_PARTE):
+        letra, _, texto = p.rpartition(_QUEM)
+        saida.append((letra or None, texto))
+    return saida
+
+
+def ler_pessoas(texto):
+    """A linha "Pessoas: A = homem, apresentador; B = mulher" da resposta. Devolve {letra: (gênero ou None, descrição)}."""
+    texto = sem_pedido(re.sub(r"\r\n?", "\n", texto))
+    m = re.search(r"(?im)^\W{0,3}pessoas\s*:\s*(.+)$", texto)
+    saida = {}
+    for x in re.finditer(r"\b([A-Z]|P\d{1,2})\s*[=:–-]\s*([^;\n]+)", m[1] if m else ""):
+        desc = x[2].strip(" .,")
+        genero = ("f" if re.search(r"(?i)\b(?:mulher|feminin\w*|female|woman|mujer|femme|frau|donna)\b", desc)
+                  else "m" if re.search(r"(?i)\b(?:homem|masculin\w*|male|man|hombre|homme|mann|uomo)\b", desc) else None)
+        saida[x[1]] = (genero, desc[:60])
+    return saida
 
 
 def _arruma(t):
@@ -327,21 +380,31 @@ def ler_resposta(texto):
     texto = re.sub(r"\r\n?|[\u2028\u2029]", "\n", re.sub(r"[\ufeff\u200b\x00]", "", texto))
     texto = sem_pedido(texto)
     if re.match(r"\s*\[\s*\d", texto) and len(re.findall(r"(?m)^\s*\[\s*\d", texto)) < 2:  # alguns lugares copiam tudo numa linha só
-        texto = re.sub(r"\s*(\[\s*\d+\s*(?:[-–—]\s*\d+\s*)?\])", r"\n\1", texto)
+        texto = re.sub(r"\s*(\[\s*\d+\s*(?:[-–—]\s*\d+\s*)?(?:\|[^\]]{0,12})?\])", r"\n\1", texto)
     linhas = texto.split("\n")
     falas, atual = {}, None
     if any(_LINHA.match(l.strip()) for l in linhas):
+        partes = {}  # (a, b) -> [[letra, texto]]
         for l in linhas:
             l = l.strip()
             m = _LINHA.match(l)
             if m:
                 a = int(m[1])
                 atual = (a, int(m[2] or a))
-                falas[atual] = m[3]
+                ja = partes.get(atual)
+                if ja and m[3] and ja[-1][0] and m[3] != ja[-1][0]:  # o mesmo número com outra letra: duas pessoas na fala
+                    ja.append([m[3], m[4]])
+                else:  # o mesmo número de novo, com a mesma letra ou sem: a IA corrigiu, vale a última
+                    partes[atual] = [[m[3], m[4]]]
             elif not l or l.startswith("```"):
                 atual = None
             elif atual:
-                falas[atual] += " " + l
+                partes[atual][-1][1] += " " + l
+        for k, ps in partes.items():
+            ps = [(q, _arruma(t)) for q, t in ps if _arruma(t)]
+            if ps:
+                falas[k] = _PARTE.join((q + _QUEM if q else "") + t for q, t in ps)
+        return falas
     else:
         for k, l in enumerate(linhas):
             l = l.strip()
@@ -371,13 +434,22 @@ def guardar_resposta(prontas, novas, total):
 
 
 def aplicar_resposta(falas, prontas):
+    """As falas traduzidas. Cada uma guarda de que falas veio (de, ate) e, quando a IA disse, a letra de quem fala.
+    Uma fala dividida entre duas pessoas vira duas, com o tempo repartido pelo tamanho de cada parte."""
     saida = []
-    for (a, b), t in sorted(prontas.items()):
-        s = dict(falas[a - 1])
-        s["fim"] = falas[b - 1]["fim"]
-        s["orig"] = " ".join(f["orig"] for f in falas[a - 1:b])
-        s["texto"] = t
-        saida.append(s)
+    for (a, b), valor in sorted(prontas.items()):
+        base = dict(falas[a - 1], de=a, ate=b)
+        base["fim"] = falas[b - 1]["fim"]
+        base["orig"] = " ".join(f["orig"] for f in falas[a - 1:b])
+        ps = pedacos(valor)
+        total, t = sum(len(x) for _, x in ps) or 1, base["ini"]
+        for k, (letra, texto) in enumerate(ps):
+            s = dict(base, texto=texto, letra_ia=letra)
+            if len(ps) > 1:
+                d = (base["fim"] - base["ini"]) * len(texto) / total
+                s.update(ini=t, fim=t + d, pedaco=k, orig=base["orig"] if k == 0 else "")
+                t += d
+            saida.append(s)
     return saida
 
 

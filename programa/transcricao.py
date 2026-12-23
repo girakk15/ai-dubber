@@ -8,6 +8,7 @@ import re
 import urllib.parse
 import urllib.request
 
+import conversa
 import legenda
 import quem
 import texto as tx
@@ -37,7 +38,7 @@ def preparar(link, destino, rel, mostrar):
     titulo, canal = cartao(vid)
     proj = {"id": vid, "titulo": titulo or f"Vídeo {vid}", "url": url, "midia": None, "duracao": 0, "canal": canal, "categoria": None}
     mostrar(proj)
-    palavras, idioma, info = legenda.pegar(url, destino, rel)
+    palavras, idioma, info, trocas = legenda.pegar(url, destino, rel)
     rel.checar()
     proj.update(titulo=titulo or info.get("title") or proj["titulo"], canal=canal or info.get("channel") or "",
                 duracao=float(info.get("duration") or 0), categoria=(info.get("categories") or [None])[0])
@@ -51,9 +52,17 @@ def preparar(link, destino, rel, mostrar):
                 palavras = tx.pontuar_ingles(palavras)
             except Exception as ex:
                 rel.log(f"Segue sem pontuar ({type(ex).__name__}: {str(ex)[:80]}).")
-    genero, pista = quem.descobrir(proj["canal"], palavras, idioma)
+    palavras, turnos, proj["vezes"] = conversa.separar(palavras, trocas)
+    proj["falas"] = tx.montar_falas(palavras, turnos, sem_espaco=idioma in tx.SEM_ESPACO)
+    conversa.dividir(proj, idioma)
+    # o canal, a memória e a apresentação do começo são de quem fala primeiro: quase sempre o dono do canal
+    primeira = [p for p, t in zip(palavras, turnos) if proj["vezes"][t]["pessoa"] == 0]
+    genero, pista = quem.descobrir(proj["canal"], primeira, idioma)
+    proj["tom0"] = genero
+    if not proj["pessoas"][0]["tom"]:
+        proj["pessoas"][0]["tom"] = genero
     rel.log(f"Voz {'feminina' if genero == 'f' else 'masculina'}. Pista: {pista}." if genero else "Sem pista de quem fala.")
-    proj["pessoas"] = [{"id": 0, "hz": None, "tom": genero, "parte": 1.0}]
-    proj["falas"] = tx.montar_falas(palavras, None, sem_espaco=idioma in tx.SEM_ESPACO)
+    if len(proj["pessoas"]) > 1:
+        rel.log(f"{len(proj['pessoas'])} pessoas falando, em {len(trocas)} trocas marcadas na legenda.")
     rel.log(f"{len(proj['falas'])} falas em frases inteiras.")
     return proj

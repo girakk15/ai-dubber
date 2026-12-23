@@ -1,6 +1,6 @@
-const FIXAS = ["escolha", "destino", "tradutor", "qualidade"];
-const PARES = ["qualidade", "tradutor"];  // aparecem na tela inicial (com 0 no nome) e na das vozes, sempre iguais
-let est = {}, vozes = null, elenco = {}, chaveElenco = "", tocando = null;
+const FIXAS = ["escolha", "destino", "tradutor", "qualidade", "varias"];
+const PARES = ["qualidade", "tradutor", "varias"];  // aparecem na tela inicial (com 0 no nome) e na das vozes, sempre iguais
+let est = {}, vozes = null, elenco = {}, chaveElenco = "", tocando = null, daPessoa = 0;
 const som = new Audio();
 
 // ---- qualidade da voz: a recomendada depende do PC, e quem quiser troca tempo por qualidade
@@ -18,14 +18,15 @@ function notaNivel() {
 }
 
 // ---- opções lembradas entre usos
-const valor = c => c.type === "checkbox" ? c.checked : c.value;
+// travada pelo vídeo (sem marcas na legenda, plano grátis), a opção mostra o que vale agora e guarda o que a pessoa quer
+const valor = c => c.type === "checkbox" ? c.checked : c.disabled && c.dataset.quer ? c.dataset.quer : c.value;
 const guardar = () => localStorage.setItem("opcoes", JSON.stringify({ v:4, ...Object.fromEntries(FIXAS.map(i => [i, valor($(i))])) }));
 const NOTAS = { auto:"Traduz sozinho neste dispositivo, sem conta.", claude:"No meio, você leva o texto pronto para a sua IA e traz a resposta." };
 function resumir() {
   for (const p of document.querySelectorAll(".nota-trad")) { p.textContent = NOTAS[$("tradutor").value]; p.hidden = !p.textContent; }
   // fechadas, as opções viram uma frase curta: o idioma e só o que foge do automático
   const q = niveis && niveis.itens.find(n => n.id === $("qualidade").value);
-  $("resumo").textContent = ["Opções: " + ($("destino").selectedOptions[0]?.text || "português"), $("escolha").value === "antes" && "escolher a voz", q && "qualidade " + q.nome.toLowerCase(),
+  $("resumo").textContent = ["Opções: " + ($("destino").selectedOptions[0]?.text || "português"), $("escolha").value === "antes" && "escolher a voz", $("varias0").value === "cada" && "uma voz por pessoa", q && "qualidade " + q.nome.toLowerCase(),
     $("tradutor").value === "claude" && "sua IA traduz"].filter(Boolean).join(", ");
 }
 const igualar = (de, para) => { const c = $(de).type === "checkbox" ? "checked" : "value"; $(para)[c] = $(de)[c]; };
@@ -58,7 +59,9 @@ async function carregarVozes(idioma, manter) {
   if (!manter) parar();
   desenharElenco();
 }
-const daVez = () => { const p = est.pessoas[0], l = vozes.pessoas[p.id]; return l.find(x => x.id === elenco[p.id]) || l[0]; };
+const pessoaVez = () => est.pessoas.find(p => p.id === daPessoa) || est.pessoas[0];
+const vozDe = p => { const l = vozes.pessoas[p.id] || []; return l.find(x => x.id === elenco[p.id]) || l[0]; };
+const daVez = () => vozDe(pessoaVez());
 
 // as vozes vêm em três grupos, pelo quanto exigem do PC; em cada um, a que mais combina com o vídeo vem primeiro
 const GRUPOS = { leve:"Simples e rápidas. Rodam em qualquer PC.", moderado:"Naturais, no tempo de sempre.",
@@ -71,19 +74,22 @@ function tempoGrupo(itens) {
 }
 function linhaVoz(x, p, melhor) {
   const r = el("input", { type:"radio", name:"voz", checked: x.id === daVez().id, disabled: !!x.trancada });
-  r.onchange = () => { elenco[p.id] = x.id; $("b-voz").textContent = x.nome; if (tocando) ouvir(x.id); };  // ouvindo uma, trocar já toca a outra: dá para comparar
+  r.onchange = () => { elenco[p.id] = x.id; nomearBotao(); desenharPessoas(); if (tocando) ouvir(x.id); };  // ouvindo uma, trocar já toca a outra: dá para comparar
   r.onkeydown = e => { if (e.key === " " && r.checked && !e.ctrlKey) { e.preventDefault(); ouvir(x.id); } };
   const motivo = x.motivo ? ". " + x.motivo[0].toUpperCase() + x.motivo.slice(1) : "";
   const baixar = x.baixar_mb ? `. Baixa ${tamanho(x.baixar_mb)} na primeira vez` : "";
-  const selo = x.trancada ? [el("em", { className:"assina" }, "Assinantes")] : melhor && p.tom && !limitado ? [el("em", {}, "Mais indicada")] : [];
+  const selo = x.trancada ? [el("em", { className:"assina" }, "Assinantes")] : x.sempre && !limitado ? [el("em", {}, "A de sempre")]
+    : melhor && p.tom && !limitado ? [el("em", {}, "Mais indicada")] : [];
   return el("li", { className: x.trancada ? "trancada" : "" }, el("label", {}, r, el("span", {}, el("b", {}, x.nome), el("i", { className:"familia" }, x.familia), ...selo),
     el("small", {}, (x.genero === "f" ? "Feminina. " : "Masculina. ") + x.desc + motivo + baixar), ...(notas ? [estrelas(x.estrelas)] : [])), botaoOuvir(x));
 }
 let notas = false;
 function desenharElenco() {
-  const p = est.pessoas[0], lista = vozes.pessoas[p.id];
+  const p = pessoaVez(), lista = vozes.pessoas[p.id];
+  if (!lista) return;  // as vozes ainda são da divisão de antes: já vêm as novas
   notas = new Set(lista.map(x => x.estrelas)).size > 1;  // todas com 5 estrelas não ajuda a escolher
-  $("b-voz").textContent = daVez().nome;
+  nomearBotao();
+  desenharPessoas();
   const linhas = [];
   const pesos = Object.entries(vozes.pesos).sort(([a], [b]) => (b === vozes.indicado) - (a === vozes.indicado));  // o grupo indicado para este PC vem primeiro
   for (const [peso, nome] of pesos) {
@@ -95,6 +101,96 @@ function desenharElenco() {
   }
   $("pessoas-lista").replaceChildren(...linhas);
   $("pessoas-lista").querySelector("input:checked")?.closest("li").scrollIntoView({ block:"nearest" });
+}
+
+// ---- quem fala: uma voz para cada pessoa é opção, desligada no começo
+const letra = id => String.fromCharCode(65 + id);
+const nomeDe = p => p.nome || "Pessoa " + letra(p.id);
+const variasNaTela = () => est.varias && est.pessoas.length > 1;
+function nomearBotao() {
+  const nomes = variasNaTela() ? [...new Set(est.pessoas.map(p => vozDe(p)?.nome).filter(Boolean))] : [daVez().nome];
+  $("b-voz").textContent = nomes.length > 2 ? nomes.length + " vozes" : nomes.join(" e ");
+}
+// duas vozes do mesmo gênero a menos de 4 semitons confundem quem ouve (a mesma conta de vozes.py)
+function parecidas() {
+  const vs = est.pessoas.map(vozDe).filter(Boolean);
+  for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) {
+    const [a, b] = [vs[i], vs[j]];
+    if (a.id !== b.id && a.genero === b.genero && Math.abs(12 * Math.log2(a.tom / b.tom)) < 4) return [a.nome, b.nome];
+    if (a.id === b.id) return [a.nome];
+  }
+  return null;
+}
+function desenharPessoas() {
+  const p2 = variasNaTela() && parecidas();
+  $("e-parecidas").textContent = !p2 ? "" : p2.length === 1 ? `A voz ${p2[0]} está em duas pessoas: quem ouve não vai saber quem fala.`
+    : `As vozes ${p2[0]} e ${p2[1]} são parecidas: quem ouve pode confundir as duas pessoas.`;
+  if (!variasNaTela()) return $("e-pessoas").replaceChildren();
+  $("e-pessoas").replaceChildren(...est.pessoas.map(p => {
+    const v = vozDe(p), sel = p.id === pessoaVez().id;
+    const b = el("button", { type:"button", role:"tab", className:"p" + (p.id % 6), title:p.amostra ? "“" + p.amostra + "”" : "",
+      onclick:() => { daPessoa = p.id; parar(); desenharElenco(); } },
+      el("span", { className:"letra", ariaHidden:"true" }, letra(p.id)), el("b", {}, nomeDe(p)),
+      el("small", {}, Math.round(p.parte * 100) + "% das falas" + (v ? ", " + v.nome : "")));
+    b.setAttribute("aria-selected", sel);
+    b.tabIndex = sel ? 0 : -1;
+    b.onkeydown = ev => {  // setas passam de uma pessoa para outra, como em abas
+      const d = { ArrowRight:1, ArrowLeft:-1 }[ev.key];
+      if (!d) return;
+      ev.preventDefault();
+      const i = est.pessoas.findIndex(q => q.id === p.id), q = est.pessoas[(i + d + est.pessoas.length) % est.pessoas.length];
+      daPessoa = q.id;
+      desenharElenco();
+      $("e-pessoas").querySelector("[aria-selected=true]")?.focus();
+    };
+    return b;
+  }));
+}
+function desenharQuem(e) {
+  // sem marcas na legenda, só a IA da tradução consegue dizer quem fala
+  const pelaIA = $("tradutor").value === "claude", travada = (!e.marcas && !pelaIA) || limitado;
+  if (travada && !$("varias").disabled) $("varias").dataset.quer = $("varias").value;
+  if (!travada) delete $("varias").dataset.quer;
+  $("varias").disabled = travada;
+  $("varias").value = e.varias && !travada ? "cada" : "uma";
+  const quantas = [];
+  for (let n = 1; n <= 6; n++) quantas.push(new Option((n === 1 ? "1 pessoa" : n + " pessoas") + (n === e.quantas_achou ? " (pela legenda)" : ""), n));
+  $("quantas").replaceChildren(...quantas);
+  $("quantas").value = e.pessoas.length;
+  $("e-quantas-campo").hidden = !e.varias || travada || !e.marcas;
+  $("e-vezes").hidden = !variasNaTela();
+  $("t-elenco").querySelector("h1").textContent = variasNaTela() ? "Escolha as vozes" : "Escolha a voz";
+  $("e-quem-nota").textContent = limitado ? "Com a assinatura, cada pessoa do vídeo ganha a sua voz."
+    : !e.marcas && !e.quem_ia ? (pelaIA ? (e.varias ? "A legenda deste vídeo não marca quando muda quem fala. Na tradução, a sua IA diz quem é quem, e você escolhe as vozes antes de gravar." : "")
+      : "A legenda deste vídeo não marca quando muda quem fala. Com a tradução pela sua IA, ela consegue separar as pessoas.")
+    : !e.varias ? ""
+    : e.quem_ia ? "Quem fala foi conferido pela sua IA na tradução. Clique em cada pessoa para escolher a voz dela."
+    : e.pessoas.length === 1 ? "Pela legenda, parece que só uma pessoa fala. Se forem mais, diga quantas. Com a tradução pela sua IA, ela também confere."
+    : "Clique em cada pessoa para escolher a voz dela. Passe o mouse para ver um trecho do que ela fala.";
+  if (!e.pessoas.some(p => p.id === daPessoa)) daPessoa = e.pessoas[0].id;
+  if ($("e-vezes").open) carregarVezes();
+}
+let manterVozes = false;
+function mudarQuem(dados, manter) {
+  manterVozes = manter;
+  return tentar(() => mandar("quem", dados), e => { manterVozes = false; avisarTela(e.message, { tipo:"ruim" }); desenharQuem(est); });
+}
+$("tradutor").addEventListener("change", () => { if (est.fase === "elenco") desenharQuem(est); });
+$("varias").addEventListener("change", () => { daPessoa = 0; mudarQuem({ varias:$("varias").value === "cada" }, false); });
+$("quantas").onchange = () => { daPessoa = 0; mudarQuem({ quantas:+$("quantas").value }, false); };
+$("e-vezes").addEventListener("toggle", () => { if ($("e-vezes").open) carregarVezes(); });
+const tempo = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+async function carregarVezes() {
+  const vezes = await (await fetch("/api/vezes")).json(), lista = $("vezes-lista"), topo = lista.scrollTop;
+  lista.replaceChildren(...vezes.map(v => {
+    const s = el("select", { className:"p" + (v.pessoa % 6) }, ...est.pessoas.map(p => new Option(letra(p.id), p.id)),
+      ...(est.pessoas.length < 6 ? [new Option("Nova", "nova")] : []));
+    s.value = v.pessoa;
+    s.setAttribute("aria-label", "Quem fala em " + tempo(v.ini));
+    s.onchange = () => mudarQuem({ vez:v.k, pessoa:s.value === "nova" ? null : +s.value }, true);
+    return el("li", {}, el("span", { className:"tempo" }, tempo(v.ini)), s, el("p", {}, v.texto));
+  }));
+  lista.scrollTop = topo;
 }
 
 // ---- ouvir amostras
@@ -198,14 +294,18 @@ function mostrar(e) {
   if (e.fase === "erro") { $("er-msg").textContent = e.erro; $("er-assinar").hidden = !e.limite; $("er-voltar").hidden = !!e.limite; }
 }
 function mostrarElenco(e) {
-  const chave = (e.video.id || e.video.titulo) + "|" + e.faixa.length + "|" + e.pessoas.length;
+  const video = (e.video.id || e.video.titulo) + "|" + e.idioma, chave = video + "|" + e.rodada;
   if (chave === chaveElenco) return;
+  const mesmoVideo = chaveElenco.startsWith(video + "|");
   chaveElenco = chave;
   $("destino2").value = e.idioma;
   $("e-aviso").textContent = e.aviso || "";
-  $("e-ordem").hidden = !e.pessoas[0].tom || limitado;
+  $("e-ordem").hidden = !pessoaVez().tom || limitado;
   $("e-trancadas").hidden = !limitado;
-  carregarVozes(e.idioma);
+  desenharQuem(e);
+  // trocar quem fala num trecho não desfaz as vozes escolhidas; mudar quantas pessoas são, sim: as letras são outras
+  carregarVozes(e.idioma, mesmoVideo && manterVozes);
+  manterVozes = false;
 }
 let chaveTira = "";
 function mostrarAndamento(e) {
@@ -270,7 +370,8 @@ async function comecar(direto) {
   avisar("");
   guardar();
   preparar("en", $("destino").value);
-  tentar(() => mandar("preparar", { entrada:$("entrada").value, destino:$("destino").value, direto, ...saida() }), e => { avisar(e.message); $("entrada").focus(); });
+  daPessoa = 0;
+  tentar(() => mandar("preparar", { entrada:$("entrada").value, destino:$("destino").value, direto, varias:$("varias").value === "cada", ...saida() }), e => { avisar(e.message); $("entrada").focus(); });
 }
 $("form").onsubmit = ev => { ev.preventDefault(); comecar($("escolha").value === "auto" || limitado); };
 $("destino2").onchange = () => { $("destino").value = $("destino2").value; resumir(); guardar(); carregarVozes($("destino2").value); };

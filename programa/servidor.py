@@ -17,6 +17,7 @@ from pathlib import Path
 import area
 import atualizador
 import conta
+import conversa
 import estatisticas
 import janela
 import lugares
@@ -69,7 +70,7 @@ class Sessao:
     @staticmethod
     def _vazio():
         return {"fase": "inicio", "etapa": 0, "texto": "", "frac": None, "eta": None, "log": [], "video": None,
-                "pessoas": [], "faixa": [], "aviso": None, "idioma": "pt-BR", "origem": None, "resultado": None, "erro": None,
+                "pessoas": [], "quantas_achou": 1, "marcas": False, "varias": False, "quem_ia": False, "rodada": 0, "faixa": [], "aviso": None, "idioma": "pt-BR", "origem": None, "resultado": None, "erro": None,
                 "trad": None, "nav": None, "interrompendo": False, "limite": False}
 
     def mudar(self, **k):
@@ -132,25 +133,40 @@ class Sessao:
             proj = transcricao.preparar(link, destino, rel, mostrar)
             rel.checar()
             plano.conferir(proj["id"])
+            # uma voz para cada pessoa é opção de quem usa, desligada no começo. No plano grátis, todas saem com a mesma
+            proj["varias"] = bool(d.get("varias")) and not plano.limitado()
+            if not proj["varias"] and len(proj["pessoas"]) > 1:
+                conversa.dividir(proj, proj["origem"], 1)
             self.proj = proj
-            sabe = bool(proj["pessoas"][0]["tom"]) or plano.limitado()  # com uma voz só, não há o que perguntar
-            if not sabe:
+            varias = len(proj["pessoas"]) > 1
+            # com uma voz só (plano grátis), não há o que perguntar. Com várias pessoas, a divisão é um palpite: a pessoa confere
+            sabe = plano.limitado() or (not varias and bool(proj["pessoas"][0]["tom"]))
+            if varias and not plano.limitado():
+                proj["aviso"] = f"Parece que {len(proj['pessoas'])} pessoas falam neste vídeo. Confira quem fala e escolha uma voz para cada uma."
+            elif not sabe:
                 proj["aviso"] = "Não deu para saber se quem fala é homem ou mulher. Escolha uma voz: o AI Dubber lembra para este canal."
-            self.mudar(fase="elenco", aviso=proj.get("aviso"), pessoas=proj["pessoas"], faixa=self._faixa(proj["falas"]), origem=proj["origem"],
+            self.mudar(fase="elenco", aviso=proj.get("aviso"), **self._quem(), rodada=self.estado["rodada"] + 1, faixa=self._faixa(proj["falas"]), origem=proj["origem"],
                        video={k: proj.get(k) for k in ("id", "titulo", "canal", "duracao", "categoria")})
             if d.get("direto") and sabe:
                 self.dublar(dict(d, idioma=destino))
         self._rodar(f)
+
+    def _quem(self):
+        """O que a tela mostra sobre quem fala."""
+        p = self.proj
+        return {"pessoas": p["pessoas"], "quantas_achou": p.get("quantas_achou", 1), "marcas": conversa.tem_marcas(p),
+                "varias": p.get("varias", False), "quem_ia": p.get("quem_ia", False)}
 
     @staticmethod
     def _faixa(falas):
         faixa = []
         for s in falas:
             # em vídeo longo, junta falas vizinhas: a tela recebe isto várias vezes por segundo
-            if len(falas) > 400 and faixa[-1:] and faixa[-1][2] == s["pessoa"] and s["ini"] - faixa[-1][1] < 1:
+            if len(falas) > 400 and faixa[-1:] and faixa[-1][3] == s["pessoa"] and s["ini"] - faixa[-1][1] < 1:
                 faixa[-1][1] = round(s["fim"], 1)
-            else:
-                faixa.append([round(s["ini"], 1), round(s["fim"], 1), s["pessoa"]])
+                faixa[-1][2] += len(s["orig"])
+            else:  # o terceiro número é o tamanho do texto: a altura das colunas na tira
+                faixa.append([round(s["ini"], 1), round(s["fim"], 1), len(s["orig"]), s["pessoa"]])
         return faixa
 
     @staticmethod
@@ -165,8 +181,9 @@ class Sessao:
             listas = {str(q["id"]): sorted((dict(v, trancada=v["id"] != plano.VOZ) for v in vz.recomendar(idioma, q, p["categoria"], qualidade)),
                                            key=lambda v: v["trancada"]) for q in p["pessoas"]}
             return {"pessoas": listas, "elenco": {k: plano.VOZ for k in listas}, **grupos}
-        return {"pessoas": {str(q["id"]): vz.recomendar(idioma, q, p["categoria"], qualidade) for q in p["pessoas"]},
-                "elenco": {str(k): v for k, v in vz.escolher_elenco(idioma, p["pessoas"], p["categoria"], qualidade).items()}, **grupos}
+        sempre = quem.voz_do_canal(p.get("canal"), idioma)
+        return {"pessoas": {str(q["id"]): vz.recomendar(idioma, q, p["categoria"], qualidade, sempre if q["id"] == 0 else None) for q in p["pessoas"]},
+                "elenco": {str(k): v for k, v in vz.escolher_elenco(idioma, p["pessoas"], p["categoria"], qualidade, sempre).items()}, **grupos}
 
     def dublar(self, d):
         if not self.proj or self.trabalhando() or self.estado["fase"] == "traducao":
@@ -175,7 +192,7 @@ class Sessao:
         idioma = self._destino(d.get("idioma"))
         nivel = vl.escolher_nivel(d.get("qualidade"))
         validas = {v["id"]: v["genero"] for v in vz.catalogo(idioma) if vl.cabe(v["motor"])}  # pesada sem memória não vale
-        elenco = vz.escolher_elenco(idioma, self.proj["pessoas"], self.proj["categoria"], nivel)
+        elenco = vz.escolher_elenco(idioma, self.proj["pessoas"], self.proj["categoria"], nivel, quem.voz_do_canal(self.proj["canal"], idioma))
         if plano.limitado():
             if any(v != plano.VOZ for v in (d.get("elenco") or {}).values()):
                 raise ValueError("Essa voz é só para assinantes.")
@@ -185,14 +202,23 @@ class Sessao:
                 elenco[int(k)] = v
                 self.proj["pessoas"][int(k)]["tom"] = validas[v]  # escolha da pessoa: vale mais que a pista
                 self.proj["aviso"] = None
-                quem.lembrar(self.proj["canal"], validas[v])
-        op = {"destino": idioma, "tradutor": "claude" if d.get("tradutor") == "claude" else "auto",
+                if int(k) == 0:  # o canal lembra de quem fala primeiro: o dono dele, não os convidados
+                    quem.lembrar(self.proj["canal"], validas[v])
+        op = {"destino": idioma, "tradutor": "claude" if d.get("tradutor") == "claude" else "auto", "varias": self.proj.get("varias", False),
               "elenco": elenco, "nivel": nivel, "ate": plano.corte(self.proj["duracao"])}
         proj = self.proj
         self.mudar(fase="dublando", etapa=1, aviso=proj.get("aviso"), texto="Começando", frac=None, eta=None, idioma=idioma, resultado=None, erro=None, interrompendo=False)
 
         def f(rel):
-            res = motor.dublar(proj, op, rel, self._pedir_traducao)
+            try:
+                res = motor.dublar(proj, op, rel, self._pedir_traducao)
+            except motor.Revisar as ex:  # gente nova pela IA: volta às vozes, com a tradução guardada
+                proj["aviso"] = str(ex)
+                self.mudar(fase="elenco", aviso=proj["aviso"], **self._quem(), faixa=self._faixa(proj["falas"]),
+                           rodada=self.estado["rodada"] + 1, trad=None)
+                return
+            if not plano.limitado():  # no plano grátis a voz é sempre a mesma: não é uma escolha para lembrar
+                quem.lembrar_voz(proj["canal"], idioma, op["elenco"].get(0))
             plano.contar(proj["id"])
             estatisticas.registrar("dublou", minutos=round(proj["duracao"] / 60) if proj.get("duracao") else None, idioma=idioma,
                                    qualidade=nivel, tradutor=op["tradutor"], pessoas=len(proj["pessoas"]))
@@ -237,8 +263,17 @@ class Sessao:
             raise ValueError("Nenhuma tradução esperando.")
         a, b = tx.partes(self.proj["falas"])[parte]
         so = [n for n in self.trad["faltam"] if a <= n <= b]
+        quem_fala = None
+        if self.proj.get("varias"):  # a IA confirma quem fala; nas partes seguintes, vê o que ela mesma já disse
+            letras = {}
+            for (x, y), valor in self.trad["prontas"].items():
+                primeira = tx.pedacos(valor)[0][0]
+                if primeira:
+                    letras.update({n: primeira for n in range(x, y + 1)})
+            quem_fala = {"marcas": conversa.tem_marcas(self.proj), "letras": letras,
+                         "pessoas": {k: d for k, (_, d) in (self.proj.get("pessoas_ia") or {}).items()}}
         return tx.pedido_ia(self.proj["falas"], self.proj["titulo"], self.trad["idioma"], self.proj["pessoas"],
-                            self.proj["canal"], parte, so if so and len(so) < b - a + 1 else None)
+                            self.proj["canal"], parte, so if so and len(so) < b - a + 1 else None, quem_fala)
 
     def resposta(self, d):
         if self.estado["fase"] != "traducao":
@@ -248,6 +283,8 @@ class Sessao:
             raise ValueError("Não reconheci as falas nesse texto. Copie a resposta inteira, com os números entre colchetes.")
         antes = len(self.trad["faltam"])
         faltam = tx.guardar_resposta(self.trad["prontas"], novas, len(self.proj["falas"]))
+        if self.proj.get("varias"):
+            self.proj.setdefault("pessoas_ia", {}).update(tx.ler_pessoas(str(d.get("texto") or "")))
         if len(faltam) == antes:
             partes = self.estado["trad"]["partes"]
             falta = next((i for i, p in enumerate(partes) if p["faltam"]), 0)
@@ -291,6 +328,32 @@ class Sessao:
             except ValueError:
                 return {"situacao": "outra"}
             return {"situacao": "recebida"}
+
+    def quem(self, d):
+        """A pessoa liga ou desliga uma voz para cada pessoa ({varias}), diz quantas pessoas são ({quantas}) ou de quem é
+        uma vez ({vez, pessoa})."""
+        if not self.proj or self.trabalhando() or self.estado["fase"] != "elenco":
+            raise ValueError("Agora não dá para mudar quem fala.")
+        if "varias" in d:
+            if d["varias"] and plano.limitado():
+                raise plano.Limite("Uma voz para cada pessoa é para assinantes.")
+            self.proj["varias"] = bool(d["varias"])
+            conversa.dividir(self.proj, self.proj["origem"], None if d["varias"] else 1)
+            self.proj["quem_ia"] = False
+        elif not self.proj.get("varias"):
+            raise ValueError("Ligue “Uma voz para cada pessoa” primeiro.")
+        elif "quantas" in d:
+            n = int(d["quantas"])
+            if not 1 <= n <= conversa.MAX_PESSOAS:
+                raise ValueError(f"De 1 a {conversa.MAX_PESSOAS} pessoas.")
+            conversa.dividir(self.proj, self.proj["origem"], n)
+            self.proj["quem_ia"] = False  # dividido de novo pela legenda: o que a IA disse não vale mais
+        else:
+            p = d.get("pessoa")
+            conversa.mudar_vez(self.proj, int(d.get("vez", -1)), None if p is None else int(p))
+        self.proj["aviso"] = None
+        self.mudar(**self._quem(), faixa=self._faixa(self.proj["falas"]), aviso=None, rodada=self.estado["rodada"] + 1)
+        return {"pessoas": self.proj["pessoas"]}
 
     def completar(self, d):
         if self.estado["fase"] != "traducao":
@@ -477,7 +540,7 @@ class Sessao:
 
 SESSAO = Sessao()
 PORTA = 0  # preenchida ao iniciar
-COMANDOS = {"preparar", "dublar", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "pular", "extensao", "conferir_extensao", "abrir_extensoes", "padrao", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar", "estatisticas"}
+COMANDOS = {"preparar", "dublar", "quem", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "pular", "extensao", "conferir_extensao", "abrir_extensoes", "padrao", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar", "estatisticas"}
 # os navegadores que aceitam a extensão: nome e página de extensões. O Edge desenha a página do jeito dele (veja comum.js)
 EXTENSOES = {"brave.exe": ("Brave", "brave://extensions"), "msedge.exe": ("Edge", "edge://extensions"), "chrome.exe": ("Chrome", "chrome://extensions"),
              "opera.exe": ("Opera", "opera://extensions"), "vivaldi.exe": ("Vivaldi", "vivaldi://extensions")}
@@ -681,6 +744,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(tx.IDIOMAS)
             if caminho == "/api/qualidades":
                 return self._json(dict(vl.lista_niveis(), sem_voz=sorted(vz.SEM_VOZ)))
+            if caminho == "/api/vezes":
+                return self._json(conversa.para_tela(SESSAO.proj) if SESSAO.proj else [])
             if caminho == "/api/vozes":
                 return self._json(SESSAO.vozes(q.get("idioma"), q.get("qualidade")))
             if caminho == "/api/pedido":

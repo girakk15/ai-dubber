@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+import conversa
 import recursos
 import texto as tx
 import tradutor
@@ -66,6 +67,10 @@ def fmt_dur(seg):
 
 class Cancelado(Exception):
     pass
+
+
+class Revisar(Exception):
+    """A IA da tradução achou gente nova falando: a pessoa escolhe as vozes delas antes de gravar. A tradução fica guardada."""
 
 
 class Relator:
@@ -123,6 +128,16 @@ def acabamento(a):
     if rms:
         a *= min(0.13 / rms, 0.97 / float(np.abs(a).max()))
     return a
+
+
+def _quem_fala(falas, proj):
+    """A pessoa de cada fala vem do projeto na hora de gravar: assim vale a correção feita depois da tradução."""
+    ids = {p["id"] for p in proj["pessoas"]}
+    for s in falas:
+        if s.get("pedaco") is not None and s.get("pessoa_ia") in ids:
+            s["pessoa"] = s["pessoa_ia"]
+        elif s.get("de") and s["de"] <= len(proj["falas"]):
+            s["pessoa"] = proj["falas"][s["de"] - 1]["pessoa"]
 
 
 def _vagas(falas, duracao):
@@ -305,8 +320,15 @@ def dublar(proj, op, rel, pedir_traducao):
                 prontas[chave] = pedir_traducao(fonte, idioma, rel)
             else:
                 textos = tradutor.traduzir(fonte["falas"], proj["origem"], idioma, rel)
-                prontas[chave] = [dict(s, texto=t) for s, t in zip(fonte["falas"], textos)]
+                prontas[chave] = [dict(s, texto=t, de=n, ate=n) for n, (s, t) in enumerate(zip(fonte["falas"], textos), 1)]
+        if op.get("varias") and chave not in proj.setdefault("quem_ia_feito", []):  # a IA disse quem fala: vale uma vez
+            proj["quem_ia_feito"].append(chave)
+            novas = conversa.aplicar_ia(proj, prontas[chave], proj.get("pessoas_ia"))
+            if novas - set(op["elenco"]):
+                n = len(proj["pessoas"])
+                raise Revisar(f"A sua IA achou {n} pessoas falando. Confira quem fala e escolha a voz de cada uma: a tradução já está pronta.")
         falas = [dict(s, ini0=s["ini"]) for s in prontas[chave]]
+        _quem_fala(falas, proj)
 
         supertonic = any(vz.voz_por_id(v, idioma)["motor"] == "supertonic" for v in op["elenco"].values())  # a qualidade só vale para elas
         rel.etapa(2, "Preparando as vozes" + (f" (qualidade {vl.NIVEIS[op['nivel']]['nome']})" if supertonic else ""))

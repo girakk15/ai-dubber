@@ -13,6 +13,7 @@ from pathlib import Path
 from lugares import DADOS
 
 MEMORIA = DADOS / "canais.json"
+VOZES_CANAL = DADOS / "canais-vozes.json"  # a voz de quem fala primeiro em cada canal, por idioma: {canal: {idioma: voz}}
 _trava = threading.Lock()
 _nomes = None
 
@@ -68,6 +69,42 @@ def _do_que_diz(palavras):
     return _um_so(g for g, r in _DIZ.items() if re.search(rf"(?<!\w)(?:{r})(?!\w)", texto, re.I))
 
 
+# ---- nomes numa conversa (conversa.py): quem se apresenta e quem é chamado pelo nome
+_EU_SOU = {
+    "en": r"my name is|my name's|i'm|i am", "es": r"me llamo|mi nombre es|soy", "fr": r"je m'appelle|je suis|moi c'est",
+    "de": r"ich heiße|ich bin|mein name ist", "it": r"mi chiamo|sono|il mio nome è", "pt": r"meu nome é|me chamo|eu sou",
+}
+_N = r"([A-ZÀ-Ý][a-zà-ÿ]+)"
+_CHAMA = [
+    re.compile(rf"^(?:(?:so|well|hey|hi|okay|ok|oh|and|now|yeah|bueno|pues|alors|então|olha)[,]?\s+)?{_N},"),
+    re.compile(rf",\s+{_N}\s*[?.!]"),
+    re.compile(rf"(?i:\b(?:thanks|thank you|welcome|hey|hi|hello|obrigad[oa]|valeu|gracias|merci|danke|grazie))"
+               rf"(?:,?\s+(?i:so much|very much|muito|mucho))?,?\s+{_N}\b"),
+]
+
+
+def genero_do_nome(nome):
+    return _lista().get((nome or "").split()[0].lower()) if nome else None
+
+
+def _e_nome(w):
+    return w[0].isupper() and w[1:].islower() and w.lower() in _lista()
+
+
+def apresentacao(texto, idioma):
+    """O nome de quem diz “I'm Nicole” nesta fala, ou None."""
+    texto = texto.replace("’", "'")
+    for m in re.finditer(rf"(?<!\w)(?:{_EU_SOU.get(idioma, _EU_SOU['en'])})\s+([^\W\d_]+)", texto, re.I):
+        if _e_nome(m[1]):
+            return m[1]
+    return None
+
+
+def chamados(texto):
+    """Os nomes de quem é chamado nesta fala (“Thanks, John”, “John, what do you think?”)."""
+    return {m[1] for r in _CHAMA for m in r.finditer(texto.replace("’", "'")) if _e_nome(m[1])}
+
+
 def _ler():
     try:
         d = json.loads(MEMORIA.read_text(encoding="utf-8"))
@@ -83,9 +120,36 @@ def lembrar(canal, genero):
     with _trava:
         d = _ler()
         d[canal] = genero if d.get(canal) in (None, genero) else "varia"  # canal com várias pessoas: volta a perguntar
-        tmp = MEMORIA.with_suffix(".parte")
-        tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(tmp, MEMORIA)
+        _gravar(MEMORIA, d)
+
+
+def _gravar(arq, d):
+    tmp = arq.with_suffix(".parte")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, arq)
+
+
+def voz_do_canal(canal, idioma):
+    """A voz com que o canal foi dublado da última vez neste idioma, ou None."""
+    try:
+        d = json.loads(VOZES_CANAL.read_text(encoding="utf-8"))
+        return (d.get(canal) or {}).get(idioma) if canal and isinstance(d, dict) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def lembrar_voz(canal, idioma, voz):
+    """O próximo vídeo do canal sai com a mesma voz: quem assiste reconhece o apresentador."""
+    if not canal or not voz:
+        return
+    with _trava:
+        try:
+            d = json.loads(VOZES_CANAL.read_text(encoding="utf-8"))
+            d = d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            d = {}
+        d.setdefault(canal, {})[idioma] = voz
+        _gravar(VOZES_CANAL, d)
 
 
 def descobrir(canal, palavras, idioma):

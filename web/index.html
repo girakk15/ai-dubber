@@ -57,6 +57,21 @@
   .vozes i.familia { margin-left:var(--e8); color:var(--suave); font-size:var(--f13); font-style:normal; } .vozes em.indicado { background:var(--leve); color:var(--acao); }
   .ouvir { width:44px; padding:0; border-color:transparent; background:none; } .ouvir.toca { background:var(--voz); color:var(--na-voz); border-color:var(--voz); }
   .ouvir.abre .i { display:none; } .ouvir.abre::before { content:""; width:18px; height:18px; border:2px solid var(--linha); border-top-color:var(--acao); border-radius:50%; animation:gira .8s linear infinite; } .barras { display:flex; gap:3px; align-items:center; height:16px; } .barras i { width:3px; height:100%; border-radius:2px; background:currentColor; animation:fala .7s ease-in-out infinite alternate; } .barras i:nth-child(2) { animation-delay:-.4s; } .barras i:nth-child(3) { animation-delay:-.2s; } @keyframes fala { from { transform:scaleY(.25); } }
+  /* quem fala: uma ficha por pessoa, com a cor dela; a voz escolhida abaixo vale para a ficha marcada */
+  .quem { margin-top:var(--e24); padding:var(--e16) var(--e24) var(--e16); } .quem-topo { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:var(--e16) var(--e24); }
+  .quem > .nota { margin-top:var(--e12); } .quem > .nota:empty { display:none; }
+  #e-parecidas { margin-top:var(--e12); font-size:var(--f14); font-weight:500; }
+  .pessoas { display:flex; flex-wrap:wrap; gap:var(--e8); margin-top:var(--e16); } .pessoas:empty { display:none; }
+  .pessoas button { display:grid; grid-template-columns:auto 1fr; gap:0 var(--e12); align-items:center; min-width:180px; max-width:280px; padding:var(--e8) var(--e16) var(--e8) var(--e8); border:1px solid var(--linha); border-radius:var(--c12); background:var(--folha); text-align:left; }
+  .pessoas button:hover { background:var(--leve); } .pessoas [aria-selected=true] { border-color:var(--acao); box-shadow:0 0 0 1px var(--acao); background:var(--leve); }
+  .pessoas b { font-weight:600; } .pessoas small { grid-column:2; color:var(--suave); font-size:var(--f13); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .letra { grid-row:1 / span 2; display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--cor-p, var(--banda)); color:#0f172a; font-size:var(--f14); font-weight:700; }
+  .p0 { --cor-p:#ffd84d; } .p1 { --cor-p:#8ecbff; } .p2 { --cor-p:#ffa8bb; } .p3 { --cor-p:#a6e3a1; } .p4 { --cor-p:#cdb4ff; } .p5 { --cor-p:#ffc08a; }
+  #e-vezes { margin-top:var(--e16); } #e-vezes > .nota { margin-top:var(--e8); }
+  .vezes { list-style:none; margin:var(--e12) 0 0; padding:0; max-height:360px; overflow:auto; scrollbar-width:thin; display:grid; gap:var(--e2); }
+  .vezes li { display:grid; grid-template-columns:44px 64px 1fr; gap:var(--e12); align-items:start; padding:var(--e8); border-radius:var(--c8); } .vezes li:hover { background:var(--leve); }
+  .vezes .tempo { padding-top:6px; color:var(--suave); font-size:var(--f13); font-variant-numeric:tabular-nums; } .vezes p { padding-top:4px; font-size:var(--f14); line-height:1.45; }
+  .vezes select { width:64px; height:32px; padding:0 var(--e8); border:1px solid var(--linha); border-radius:var(--c8); background:var(--cor-p, var(--folha)); color:#0f172a; font-weight:700; }
   .fixa { position:sticky; bottom:0; z-index:2; display:flex; justify-content:space-between; gap:var(--e12); margin:var(--e24) calc(50% - 50vw) 0; padding:var(--e16) calc(50vw - 50%); background:var(--fundo); border-top:1px solid var(--linha); }
 
   /* tradução pelo chat */
@@ -83,6 +98,7 @@
     <details id="mais"><summary><span id="resumo">Opções</span></summary>
       <div class="linhas cartao">
         <div><div><label for="destino">Dublar para</label></div><span class="caixa"><select id="destino"></select></span></div>
+        <div><div><label for="varias0">Pessoas no vídeo</label><p class="nota">Em entrevistas e conversas, cada pessoa pode ganhar a sua voz.</p></div><span class="caixa"><select id="varias0"><option value="uma">Uma voz para todas</option><option value="cada">Uma voz para cada pessoa</option></select></span></div>
         <div><div><label for="escolha">Voz</label></div><span class="caixa"><select id="escolha"><option value="auto">A que mais combina com o vídeo</option><option value="antes">Quero ouvir e escolher antes</option></select></span></div>
         <div><div><label for="qualidade0">Qualidade da voz</label><p class="nota nota-voz"></p></div><span class="caixa"><select id="qualidade0"></select></span></div>
         <div><div><label for="tradutor0">Tradução</label><p class="nota nota-trad"></p></div><span class="caixa"><select id="tradutor0"><option value="auto">Automática (grátis)</option><option value="claude">Usar sua IA favorita (grátis)</option></select></span></div>
@@ -100,6 +116,19 @@
   <p class="suave" id="e-ordem">Divididas pelo quanto exigem do seu PC. Em cada grupo, a que mais combina com o vídeo vem primeiro.</p>
   <p class="aviso calmo" id="e-aviso" role="status"></p>
   <p class="nota" id="e-trancadas" hidden>Você pode ouvir todas as vozes. No plano grátis, a dublagem sai com a Helena. <button type="button" class="link" id="e-assinar">Assinar para usar todas</button></p>
+  <section class="quem cartao" id="e-quem" aria-labelledby="e-quem-titulo">
+    <div class="quem-topo">
+      <div class="campo"><label for="varias" id="e-quem-titulo">Pessoas no vídeo</label><span class="caixa"><select id="varias"><option value="uma">Uma voz para todas</option><option value="cada">Uma voz para cada pessoa</option></select></span></div>
+      <div class="campo" id="e-quantas-campo"><label for="quantas">Quantas pessoas falam</label><span class="caixa"><select id="quantas"></select></span></div>
+    </div>
+    <p class="nota" id="e-quem-nota"></p>
+    <div class="pessoas" id="e-pessoas" role="tablist" aria-label="Escolha a voz de cada pessoa"></div>
+    <p class="aviso calmo" id="e-parecidas" role="status"></p>
+    <details id="e-vezes"><summary>Conferir quem fala</summary>
+      <p class="nota">O AI Dubber separa as pessoas pelo texto da legenda e pode errar. Se um trecho estiver com a pessoa errada, troque a letra dele.</p>
+      <ol class="vezes" id="vezes-lista"></ol>
+    </details>
+  </section>
   <ul class="vozes cartao" id="pessoas-lista" aria-label="Vozes"></ul>
   <div class="opcoes">
     <div class="campo"><label for="destino2">Dublar para</label><span class="caixa"><select id="destino2"></select></span></div>
