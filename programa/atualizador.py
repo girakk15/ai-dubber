@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Mantém o yt-dlp em dia sozinho (o YouTube muda e ele para de funcionar) e avisa quando sai uma versão nova do AI Dubber.
 
-O yt-dlp novo vem do PyPI, o endereço oficial dos pacotes de Python, e só é usado se bater com a impressão digital de lá.
-Fica numa pasta à parte: se vier com defeito, o que veio com o programa continua valendo.
+O yt-dlp novo vem do PyPI, o endereço oficial dos pacotes de Python, e só é usado se bater com a impressão digital de lá,
+se o PyPI atestar que ele foi montado pelo repositório oficial do yt-dlp no GitHub e se já estiver publicado há um tempo:
+uma versão adulterada costuma ser descoberta e retirada em poucas horas. Fica numa pasta à parte: se vier com defeito,
+o que veio com o programa continua valendo.
 """
 import hashlib
 import importlib
@@ -16,6 +18,7 @@ import threading
 import time
 import urllib.request
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 import ed25519
@@ -29,6 +32,9 @@ PASTA = DADOS / "atualizacoes"
 _YTDLP = PASTA / "yt-dlp"
 _OLHOU = PASTA / "olhou.txt"
 _DIA = 20 * 3600
+_DESCANSO = 24 * 3600         # idade mínima de uma versão do yt-dlp para ser baixada sozinha
+_DESCANSO_SOCORRO = 6 * 3600  # com o YouTube recusando agora, espera menos
+_OFICIAL = {"kind": "GitHub", "repository": "yt-dlp/yt-dlp", "workflow": "release.yml"}  # quem publica o yt-dlp
 _trava = threading.RLock()
 
 
@@ -103,14 +109,37 @@ def _em_uso():
     return max([_de_fabrica()] + [p[0].name] if p else [_de_fabrica()], key=_numeros)
 
 
-def atualizar_yt_dlp():
+def _oficial(versao, arquivo):
+    """O PyPI atesta que este arquivo saiu do repositório do yt-dlp, montado pelo GitHub? Uma senha do PyPI roubada não
+    basta para fazer esse atestado."""
+    try:
+        p = _json(f"https://pypi.org/integrity/yt-dlp/{versao}/{arquivo}/provenance")
+    except Exception:
+        return False
+    return any(all(str((b.get("publisher") or {}).get(k, "")).lower() == v.lower() for k, v in _OFICIAL.items())
+               for b in p.get("attestation_bundles") or [])
+
+
+def _escolher_versao(d, descanso):
+    """A versão mais nova que já descansou o bastante, com o pacote para qualquer sistema: (versão, pacote)."""
+    agora = time.time()
+    for v in sorted((v for v in d.get("releases", {}) if re.fullmatch(r"[\d.]+", v)), key=_numeros, reverse=True):
+        rodas = [a for a in d["releases"][v] if a["filename"].endswith("-py3-none-any.whl") and not a.get("yanked")]
+        if not rodas:
+            continue
+        quando = datetime.fromisoformat(rodas[0]["upload_time_iso_8601"].replace("Z", "+00:00")).timestamp()
+        if agora - quando >= descanso:
+            return v, rodas[0]
+    return None, None
+
+
+def atualizar_yt_dlp(descanso=_DESCANSO):
     """Baixa a versão nova, se houver. Devolve True se passou a ter uma mais nova."""
     with _trava:
         d = _json("https://pypi.org/pypi/yt-dlp/json")
-        nova = d["info"]["version"]
-        if not re.fullmatch(r"[\d.]+", nova) or _numeros(nova) <= _numeros(_em_uso()):
+        nova, pacote = _escolher_versao(d, descanso)
+        if not nova or _numeros(nova) <= _numeros(_em_uso()) or not _oficial(nova, pacote["filename"]):
             return False
-        pacote = next(a for a in d["urls"] if a["filename"].endswith("-py3-none-any.whl") and not a["yanked"])
         arq, montando, pronto = _YTDLP / "novo.whl", _YTDLP / "montando", _YTDLP / nova
         _baixar(pacote["url"], pacote["digests"]["sha256"], arq)
         try:
@@ -131,7 +160,7 @@ def socorro():
     """O YouTube não respondeu: tenta um yt-dlp mais novo agora. True = vale tentar de novo."""
     with _trava:
         try:
-            if not atualizar_yt_dlp():
+            if not atualizar_yt_dlp(_DESCANSO_SOCORRO):
                 return False
         except Exception:
             return False

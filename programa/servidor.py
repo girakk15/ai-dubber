@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """Servidor local (só neste PC): mostra a tela do programa e o player, e comanda o motor."""
 import hashlib
+import hmac
+import http.cookies
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import threading
@@ -331,7 +334,7 @@ class Sessao:
         self.trad["vez"] = area.vez()
         if d.get("site") in CHATS:
             # o Windows não abre endereços enormes: abre um curto daqui, que leva ao chat (veja /ir)
-            janela.abrir(f"http://127.0.0.1:{PORTA}/ir?site={d['site']}&parte={int(d.get('parte') or 0)}")
+            janela.abrir(f"http://127.0.0.1:{PORTA}/ir?site={d['site']}&parte={int(d.get('parte') or 0)}&u={uma_vez()}")
 
     def copiado(self, d):
         """Ao voltar para o programa: se algo foi copiado depois do pedido e for a resposta, usa."""
@@ -609,6 +612,32 @@ class Sessao:
 
 SESSAO = Sessao()
 PORTA = 0  # preenchida ao iniciar
+# a chave desta sessão: só a janela do programa a recebe (num cookie). Sem ela, nenhum comando e nenhum dado da pessoa
+# saem daqui, nem para outro usuário do mesmo PC (o 127.0.0.1 é um só para todos), nem para um site aberto no navegador
+CHAVE = secrets.token_urlsafe(32)
+SESSAO_ARQ = lugares.DADOS / "sessao.json"  # para uma segunda abertura achar a janela; só o usuário do Windows lê esta pasta
+_IDAS, _trava_idas = {}, threading.Lock()   # endereços de uso único abertos no navegador da pessoa (veja /ir)
+LIVRES = {"/api/ola", "/api/aba"}  # o programa que abre de novo e a extensão, que não têm o cookie; não entregam nada da pessoa
+
+
+def endereco(porta, chave):
+    """O endereço que a janela abre: entrega a chave uma vez, e o servidor a troca por um cookie."""
+    return f"http://127.0.0.1:{porta}/?k={chave}"
+
+
+def uma_vez():
+    """Senha de um uso só, que vale 2 minutos, para uma página aberta fora da janela do programa."""
+    u, agora = secrets.token_urlsafe(16), time.monotonic()
+    with _trava_idas:
+        for k in [k for k, t in _IDAS.items() if t < agora]:
+            del _IDAS[k]
+        _IDAS[u] = agora + 120
+    return u
+
+
+def _gastar(u):
+    with _trava_idas:
+        return bool(u) and _IDAS.pop(u, 0) > time.monotonic()
 COMANDOS = {"preparar", "dublar", "quem", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "pular", "extensao", "conferir_extensao", "abrir_extensoes", "padrao", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar", "estatisticas", "esquecer_vozes"}
 # os navegadores que aceitam a extensão: nome e página de extensões. O Edge desenha a página do jeito dele (veja comum.js)
 EXTENSOES = {"brave.exe": ("Brave", "brave://extensions"), "msedge.exe": ("Edge", "edge://extensions"), "chrome.exe": ("Chrome", "chrome://extensions"),
@@ -745,12 +774,25 @@ class _Handler(BaseHTTPRequestHandler):
         self._enviar(b"nao permitido", "text/plain", 403)
         return False
 
+    def _biscoito(self):
+        return f"aidubber{self.server.server_address[1]}"  # um por porta: os cookies de 127.0.0.1 valem para todas
+
+    def _tem_chave(self):
+        c = http.cookies.SimpleCookie()
+        try:
+            c.load(self.headers.get("Cookie") or "")
+        except http.cookies.CookieError:
+            return False
+        v = c.get(self._biscoito())
+        return v is not None and hmac.compare_digest(v.value.encode(), CHAVE.encode())
+
     def do_POST(self):
         if not self._daqui():
             return
         nome = self.path.removeprefix("/api/")
         tam = int(self.headers.get("Content-Length") or 0)
-        if self.headers.get("X-Dublador") != "1" or nome not in COMANDOS or tam > 5_000_000:
+        if (self.headers.get("X-Dublador") != "1" or nome not in COMANDOS or tam > 5_000_000
+                or self.path not in LIVRES and not self._tem_chave()):
             self.close_connection = True
             return self._enviar(b"nao permitido", "text/plain", 403)
         try:
@@ -769,6 +811,19 @@ class _Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         caminho = urllib.parse.unquote(u.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        if "k" in q:  # a janela chegando com a chave: vira cookie e o endereço fica limpo, sem ela
+            if not hmac.compare_digest(q["k"].encode(), CHAVE.encode()):
+                return self._enviar(b"nao permitido", "text/plain", 403)
+            resto = urllib.parse.urlencode({k: v for k, v in q.items() if k != "k"})
+            self.send_response(302)
+            self.send_header("Location", u.path + ("?" + resto if resto else ""))
+            self.send_header("Set-Cookie", f"{self._biscoito()}={CHAVE}; Path=/; HttpOnly; SameSite=Strict")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if (caminho.startswith(("/api/", "/dublados/")) and caminho not in LIVRES or caminho == "/ir" and not _gastar(q.get("u"))) \
+                and not self._tem_chave():
+            return self._enviar(b"nao permitido", "text/plain", 403)
         try:
             if caminho == "/api/ola":
                 return self._json({"app": ASSINATURA, "versao": VERSAO,
@@ -905,6 +960,11 @@ def iniciar():
         except OSError:
             continue
         PORTA = porta
+        try:
+            SESSAO_ARQ.parent.mkdir(parents=True, exist_ok=True)
+            SESSAO_ARQ.write_text(json.dumps({"porta": porta, "chave": CHAVE}), encoding="utf-8")
+        except OSError:
+            pass  # sem o arquivo, só uma segunda abertura não acha a janela
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         return porta
     return None

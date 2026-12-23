@@ -5,6 +5,7 @@ Grátis: até 3 vídeos por dia, com uma voz; de vídeo mais longo que 10 minuto
 Assinante: sem limite de vídeos, vídeo inteiro e todas as vozes.
 Teste: nos primeiros 7 dias depois da primeira dublagem, quem não assina usa tudo, como assinante.
 O vídeo só conta quando a dublagem termina, e refazer o mesmo vídeo no mesmo dia não gasta outro.
+O começo do teste e os vídeos do dia ficam também no registro do Windows: apagar um arquivo não recomeça nenhum dos dois.
 """
 import json
 import os
@@ -29,19 +30,51 @@ class Limite(ValueError):
     """O plano grátis não deixa: a tela oferece a assinatura."""
 
 
+_REG = r"Software\AI Dubber"
+
+
+def _registro(nome, valor=None):
+    """Lê (valor None) ou grava uma cópia no registro do Windows, do usuário. Sem registro, vale só o arquivo."""
+    try:
+        import winreg
+        if valor is None:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _REG) as k:
+                return json.loads(winreg.QueryValueEx(k, nome)[0])
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _REG) as k:
+            winreg.SetValueEx(k, nome, 0, winreg.REG_SZ, json.dumps(valor))
+    except (OSError, ValueError, ImportError):
+        return None
+
+
 def _gravar(arq, dados):
     tmp = arq.with_suffix(".parte")
     arq.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_text(json.dumps(dados), encoding="utf-8")
     os.replace(tmp, arq)
+    _registro(arq.stem, dados)
+
+
+def _ler(arq):
+    """O que ficou no arquivo e o que ficou no registro: [arquivo, registro], cada um dict ou None."""
+    try:
+        d = json.loads(arq.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = None
+    r = _registro(arq.stem)
+    return [x if isinstance(x, dict) else None for x in (d, r)]
 
 
 def _inicio_teste():
-    """Quando o teste começou, ou None se ainda não começou."""
-    try:
-        return float(json.loads(_TESTE.read_text(encoding="utf-8"))["inicio"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
+    """Quando o teste começou, ou None se ainda não começou. Vale o começo mais antigo dos dois lugares."""
+    lidos, inicios = _ler(_TESTE), []
+    for d in lidos:
+        try:
+            inicios.append(float(d["inicio"]))
+        except (TypeError, KeyError, ValueError):
+            pass
+    if inicios and lidos[1] is None:  # o teste começou antes desta versão: guarda a cópia agora
+        _registro(_TESTE.stem, {"inicio": min(inicios)})
+    return min(inicios) if inicios else None
 
 
 def _teste_restante():
@@ -60,12 +93,15 @@ def limitado():
 
 
 def _hoje():
-    """Vídeos já dublados hoje, pelo relógio do PC."""
-    try:
-        d = json.loads(_ARQ.read_text(encoding="utf-8"))
-        return [str(v) for v in d["videos"]] if d["dia"] == time.strftime("%Y-%m-%d") else []
-    except (OSError, ValueError, KeyError, TypeError):
-        return []
+    """Vídeos já dublados hoje, pelo relógio do PC, somando os dois lugares."""
+    feitos, dia = [], time.strftime("%Y-%m-%d")
+    for d in _ler(_ARQ):
+        try:
+            if d["dia"] == dia:
+                feitos += [str(v) for v in d["videos"] if str(v) not in feitos]
+        except (TypeError, KeyError):
+            pass
+    return feitos
 
 
 def conferir(vid):

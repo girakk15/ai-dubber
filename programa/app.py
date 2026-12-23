@@ -108,7 +108,12 @@ def main():
     marca = _aberto()  # noqa: F841 - guardada enquanto o programa roda
     porta = ja_aberto(servidor.ASSINATURA, servidor.VERSAO)
     if porta:
-        return abrir_janela(f"http://127.0.0.1:{porta}/")
+        try:
+            d = json.loads(servidor.SESSAO_ARQ.read_text(encoding="utf-8"))
+            chave = d["chave"] if d.get("porta") == porta else ""
+        except (OSError, ValueError, KeyError):
+            chave = ""
+        return abrir_janela(servidor.endereco(porta, chave) if chave else f"http://127.0.0.1:{porta}/")
     porta = servidor.iniciar()
     atualizador.ao_abrir()
     conta.ao_abrir()
@@ -119,7 +124,7 @@ def main():
     import janela
     janela.cuidar_do_icone(servidor.WEB_DIR / "icones")
     if "--sem-janela" not in sys.argv:
-        abrir_janela(f"http://127.0.0.1:{porta}/")
+        abrir_janela(servidor.endereco(porta, servidor.CHAVE))
     s = servidor.SESSAO
     s.ultima_tela = time.time() + 40  # tempo para a janela abrir
     # fecha sozinho quando a janela é fechada, mas termina a dublagem que estiver no meio

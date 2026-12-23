@@ -39,3 +39,6 @@ instalador/_indice/
 # chave de quem publica as versoes (deve ficar fora do projeto)
 chave-de-versoes*
 *.key
+
+# chave da sessão do programa aberto agora
+/sessao.json

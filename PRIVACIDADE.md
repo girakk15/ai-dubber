@@ -35,7 +35,7 @@ Os pagamentos são feitos pelo Mercado Pago, nas páginas dele. Os dados do seu 
 
 - As dublagens e legendas criadas, com o título, o canal e o endereço do vídeo.
 - O tipo de voz escolhido para cada canal e as suas preferências.
-- Quantos vídeos você dublou hoje, para o limite do plano grátis, e o dia em que o teste grátis começou.
+- Quantos vídeos você dublou hoje, para o limite do plano grátis, e o dia em que o teste grátis começou (no arquivo do programa e numa cópia no registro do Windows, que fica só no seu usuário).
 - O acesso à sua conta, guardado de forma que só o seu usuário do Windows consegue abrir.
 - As vozes e os modelos de tradução baixados.
 - A música e os efeitos de cada vídeo dublado, já sem a voz original, para tocarem junto com a dublagem. Eles são apagados com a dublagem.
