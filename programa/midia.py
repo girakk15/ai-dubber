@@ -17,6 +17,7 @@ PEDACO = 20          # segundos de vídeo em cada pedaço de áudio
 TAXA = motor.SR
 VELHA = 1.5          # segundos sem leitura nova: daí em diante não dá para saber se o vídeo continua tocando
 CALADA = 3           # segundos sem notícia da aba com o vídeo tocando: ela travou
+FUNDO_VOLUME = 0.8   # a música e os efeitos do vídeo, sem a voz original, um pouco abaixo do volume deles
 TRAVOU = 6           # segundos sem leitura nova: o leitor travou e é ligado de novo
 
 
@@ -161,15 +162,25 @@ class Ouvinte:
 OUVINTE = Ouvinte()
 
 
-def pedaco(pasta, n, vel):
-    """PCM 16 bits mono do pedaço n, já na velocidade do vídeo e sem mudar o tom da voz."""
+def pedaco(pasta, n, vel, fundo=False):
+    """PCM 16 bits mono do pedaço n, já na velocidade do vídeo e sem mudar o tom da voz. fundo: com o som do navegador
+    desligado, a música e os efeitos do vídeo (fundo.m4a) tocam por baixo e baixam sozinhos quando a voz fala."""
     if not (0 <= n < 5000 and 0.25 <= vel <= 4):
         raise ValueError("Pedaço inválido.")
-    args = ["-ss", str(n * PEDACO), "-t", str(PEDACO), "-i", str(pasta / "dublagem.m4a")]
+    corte = ["-ss", str(n * PEDACO), "-t", str(PEDACO)]
+    args = corte + ["-i", str(pasta / "dublagem.m4a")]
+    filtros, v = [], vel
+    while v < 0.5:
+        filtros.append("atempo=0.5")
+        v /= 0.5
     if vel != 1:
-        filtros, v = [], vel
-        while v < 0.5:
-            filtros.append("atempo=0.5")
-            v /= 0.5
-        args += ["-af", ",".join(filtros + [f"atempo={v:.4f}"])]
+        filtros.append(f"atempo={v:.4f}")
+    if fundo and (pasta / "fundo.m4a").is_file():
+        args += corte + ["-i", str(pasta / "fundo.m4a")]
+        rede = (f"[0:a]asplit=2[voz][sc];[1:a]volume={FUNDO_VOLUME}[f];"
+                "[f][sc]sidechaincompress=threshold=0.02:ratio=3:attack=20:release=400[fb];"
+                "[voz][fb]amix=inputs=2:duration=first:normalize=0")
+        args += ["-filter_complex", ",".join([rede] + filtros)]
+    elif filtros:
+        args += ["-af", ",".join(filtros)]
     return motor.run_ffmpeg(args + ["-f", "s16le", "-ac", "1", "-ar", str(TAXA), "-"])

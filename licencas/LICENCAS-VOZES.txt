@@ -58,6 +58,17 @@ No programa instalado, os textos completos estao na pasta "licencas".
 8) PONTUACAO EM INGLES (sherpa-onnx) - Apache 2.0
    https://github.com/k2-fsa/sherpa-onnx
 
+   RECONHECER QUEM FALA PELA VOZ: CAM++ (3D-Speaker, Alibaba) - Apache 2.0
+   Treinado no VoxCeleb. Baixado so quando "uma voz para cada pessoa" esta ligada.
+   https://github.com/modelscope/3D-Speaker
+   Arquivo em ONNX publicado pelo sherpa-onnx, sem alteracoes:
+   https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
+
+   SEPARAR A VOZ DA MUSICA E DOS EFEITOS: Spleeter (Deezer) - MIT
+   Copyright (c) 2019 Deezer Research. https://github.com/deezer/spleeter
+   Modelo de 2 partes convertido para ONNX (fp16) pelo sherpa-onnx, sem alteracoes:
+   https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models
+
 9) PYTHON, YT-DLP, ONNX RUNTIME, CTRANSLATE2, SENTENCEPIECE, NUMPY E OUTROS
    Licencas permissivas. Os textos estao em "licencas", um por pacote.
    O Visual C++ Runtime e da Microsoft e so pode ser redistribuido junto com o programa.

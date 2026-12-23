@@ -1,5 +1,5 @@
-const FIXAS = ["escolha", "destino", "tradutor", "qualidade", "varias"];
-const PARES = ["qualidade", "tradutor", "varias"];  // aparecem na tela inicial (com 0 no nome) e na das vozes, sempre iguais
+const FIXAS = ["escolha", "destino", "tradutor", "qualidade", "varias", "fundo"];
+const PARES = ["qualidade", "tradutor", "varias", "fundo"];  // aparecem na tela inicial (com 0 no nome) e na das vozes, sempre iguais
 let est = {}, vozes = null, elenco = {}, chaveElenco = "", tocando = null, daPessoa = 0;
 const som = new Audio();
 
@@ -21,13 +21,14 @@ function notaNivel() {
 // travada pelo vídeo (sem marcas na legenda, plano grátis), a opção mostra o que vale agora e guarda o que a pessoa quer
 const valor = c => c.type === "checkbox" ? c.checked : c.disabled && c.dataset.quer ? c.dataset.quer : c.value;
 const guardar = () => localStorage.setItem("opcoes", JSON.stringify({ v:4, ...Object.fromEntries(FIXAS.map(i => [i, valor($(i))])) }));
-const NOTAS = { auto:"Traduz sozinho neste dispositivo, sem conta.", claude:"No meio, você leva o texto pronto para a sua IA e traz a resposta." };
+const NOTAS = { auto:"Traduz sozinha, sem conta e sem sair do programa.",
+  claude:"Fica mais natural, porque a IA entende o contexto. Na hora de traduzir, o AI Dubber abre o chat com o pedido pronto: você envia, copia a resposta e volta. A conta grátis do chat já serve." };
 function resumir() {
   for (const p of document.querySelectorAll(".nota-trad")) { p.textContent = NOTAS[$("tradutor").value]; p.hidden = !p.textContent; }
   // fechadas, as opções viram uma frase curta: o idioma e só o que foge do automático
   const q = niveis && niveis.itens.find(n => n.id === $("qualidade").value);
   $("resumo").textContent = ["Opções: " + ($("destino").selectedOptions[0]?.text || "português"), $("escolha").value === "antes" && "escolher a voz", $("varias0").value === "cada" && "uma voz por pessoa", q && "qualidade " + q.nome.toLowerCase(),
-    $("tradutor").value === "claude" && "sua IA traduz"].filter(Boolean).join(", ");
+    $("tradutor").value === "claude" && "tradução pela sua IA", $("fundo").value === "nao" && "sem a música do vídeo"].filter(Boolean).join(", ");
 }
 const igualar = (de, para) => { const c = $(de).type === "checkbox" ? "checked" : "value"; $(para)[c] = $(de)[c]; };
 function lembrar() {
@@ -131,7 +132,7 @@ function desenharPessoas() {
     const b = el("button", { type:"button", role:"tab", className:"p" + (p.id % 6), title:p.amostra ? "“" + p.amostra + "”" : "",
       onclick:() => { daPessoa = p.id; parar(); desenharElenco(); } },
       el("span", { className:"letra", ariaHidden:"true" }, letra(p.id)), el("b", {}, nomeDe(p)),
-      el("small", {}, Math.round(p.parte * 100) + "% das falas" + (v ? ", " + v.nome : "")));
+      el("small", {}, Math.round(p.parte * 100) + "% das falas" + (v ? ", " + v.nome : "") + (p.conhecida ? ". Voz reconhecida" : "")));
     b.setAttribute("aria-selected", sel);
     b.tabIndex = sel ? 0 : -1;
     b.onkeydown = ev => {  // setas passam de uma pessoa para outra, como em abas
@@ -154,7 +155,7 @@ function desenharQuem(e) {
   $("varias").disabled = travada;
   $("varias").value = e.varias && !travada ? "cada" : "uma";
   const quantas = [];
-  for (let n = 1; n <= 6; n++) quantas.push(new Option((n === 1 ? "1 pessoa" : n + " pessoas") + (n === e.quantas_achou ? " (pela legenda)" : ""), n));
+  for (let n = 1; n <= 6; n++) quantas.push(new Option((n === 1 ? "1 pessoa" : n + " pessoas") + (n === e.quantas_achou ? (e.som ? " (pelo som)" : " (pela legenda)") : ""), n));
   $("quantas").replaceChildren(...quantas);
   $("quantas").value = e.pessoas.length;
   $("e-quantas-campo").hidden = !e.varias || travada || !e.marcas;
@@ -164,10 +165,14 @@ function desenharQuem(e) {
     : !e.marcas && !e.quem_ia ? (pelaIA ? (e.varias ? "A legenda deste vídeo não marca quando muda quem fala. Na tradução, a sua IA diz quem é quem, e você escolhe as vozes antes de gravar." : "")
       : "A legenda deste vídeo não marca quando muda quem fala. Com a tradução pela sua IA, ela consegue separar as pessoas.")
     : !e.varias ? ""
-    : e.quem_ia ? "Quem fala foi conferido pela sua IA na tradução. Clique em cada pessoa para escolher a voz dela."
+    : e.quem_ia && !e.som ? "Quem fala foi conferido pela sua IA na tradução. Clique em cada pessoa para escolher a voz dela."
+    : e.som && e.pessoas.length === 1 ? "Pelo som, só uma pessoa fala neste vídeo. Se forem mais, diga quantas."
+    : e.som ? "Quem fala saiu das vozes no som do vídeo. Clique em cada pessoa para escolher a voz dela. Passe o mouse para ver um trecho do que ela fala."
     : e.pessoas.length === 1 ? "Pela legenda, parece que só uma pessoa fala. Se forem mais, diga quantas. Com a tradução pela sua IA, ela também confere."
     : "Clique em cada pessoa para escolher a voz dela. Passe o mouse para ver um trecho do que ela fala.";
   if (!e.pessoas.some(p => p.id === daPessoa)) daPessoa = e.pessoas[0].id;
+  $("vezes-nota").textContent = e.som ? "O AI Dubber separou as pessoas pelas vozes no som do vídeo. Respostas bem curtas podem sair com a pessoa errada: troque a letra do trecho."
+    : "O AI Dubber separa as pessoas pelo texto da legenda e pode errar. Se um trecho estiver com a pessoa errada, troque a letra dele.";
   if ($("e-vezes").open) carregarVezes();
 }
 let manterVozes = false;
@@ -283,6 +288,7 @@ function mostrar(e) {
   else if (tocando) parar();
   if (andando) mostrarAndamento(e);
   if (e.fase === "traducao" && e.trad) mostrarTraducao(e.trad);
+  else abriu = null;
   if (e.fase === "pronto" && e.resultado) {
     const r = e.resultado;
     $("p-info").textContent = "Levou " + r.tempo + ". Abra quando quiser, também em “Meus vídeos”.";
@@ -329,14 +335,41 @@ function mostrarAndamento(e) {
   $("bt-sino").hidden = !("Notification" in window) || Notification.permission !== "default";
 }
 let parte = 0;  // a próxima parte que ainda tem falas faltando
+// abriu: o chat desta parte já foi aberto (guarda a parte e quantas faltavam). Chegou resposta, a vez volta para o passo 1
+let abriu = null, vezTrad = "";
 function mostrarTraducao(t) {
   const n = t.partes.length;
   parte = Math.max(0, t.partes.findIndex(p => p.faltam));
   const p = t.partes[parte], resto = p.faltam < p.ate - p.de + 1;
-  $("tr-resumo").textContent = `São ${t.total} falas` + (n > 1 ? `, em ${n} partes.` : ".") + (t.faltam < t.total ? ` Faltam ${t.faltam}.` : "");
+  vezTrad = parte + "|" + t.faltam;
+  $("tr-resumo").textContent = `O AI Dubber já escreveu o pedido com as ${t.total} falas do vídeo. Leve ao chat, traga a resposta, e a dublagem continua sozinha.`
+    + (n > 1 ? ` Para caber no chat, o pedido vai em ${n} partes, uma de cada vez.` : "");
   $("tr-passo").textContent = resto ? `Peça as ${p.faltam} falas que faltaram` + (n > 1 ? ` na parte ${parte + 1}` : "")
-    : n > 1 ? `Abra a parte ${parte + 1} de ${n}` : "Abra o chat";
+    : n > 1 ? `Abra a parte ${parte + 1} de ${n} no chat` : "Abra o chat com o pedido pronto";
+  $("tr-passo-nota").textContent = resto ? "A IA às vezes pula algumas falas. Este pedido traz só as que faltam."
+    : parte > 0 ? "Pode ser na mesma conversa da parte anterior. O pedido vai copiado e já aparece escrito no chat."
+    : "Escolha onde traduzir. O pedido vai copiado e já aparece escrito no chat.";
+  // as partes, quando são mais de uma: uma faixa para cada, do tamanho dela
+  $("tr-partes-caixa").hidden = n < 2;
+  $("tr-conta").textContent = `${t.total - t.faltam} de ${t.total} falas traduzidas`;
+  $("tr-partes").replaceChildren(...t.partes.map((q, i) => {
+    const li = el("li", { className: !q.faltam ? "feito" : i === parte ? "agora" : "" }, el("b", {}, `Parte ${i + 1}`), " · ",
+      !q.faltam ? "pronta" : i === parte ? "agora" : `${q.ate - q.de + 1} falas`);
+    li.style.setProperty("--n", q.ate - q.de + 1);
+    if (i === parte) li.setAttribute("aria-current", "step");
+    return li;
+  }));
+  pintarTarefas();
   if (t.aviso) recado(t.aviso, true);
+}
+// antes de abrir, a vez é do passo 1; aberto o chat, a vez passa para enviar, copiar e voltar
+function pintarTarefas() {
+  const foi = abriu === vezTrad;
+  [...$("tr-tarefas").children].forEach((li, i) => {
+    li.className = i === 0 ? (foi ? "feito" : "agora") : foi ? "agora" : "";
+    if (i === (foi ? 1 : 0)) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+  $("tr-espera").hidden = !foi;
 }
 function recado(t, ok) { $("recado").textContent = t; $("recado").className = "recado " + (ok ? "ok" : "ruim"); }
 async function copiar(site) {
@@ -344,8 +377,10 @@ async function copiar(site) {
     const r = await (await fetch("/api/pedido?parte=" + parte)).json();
     if (r.erro) throw new Error(r.erro);
     await navigator.clipboard.writeText(r.texto);
-    recado(site ? "Abrindo o chat. Depois, copie a resposta e volte para cá." : "Pedido copiado. Cole na sua IA com Ctrl+V, envie e copie a resposta.", true);
+    recado(site ? "" : "Pedido copiado. Abra o chat da sua IA, cole com Ctrl+V e envie.", true);
     await mandar("chat", { site, parte });
+    abriu = vezTrad;
+    pintarTarefas();
   } catch (e) { recado("Não consegui copiar: " + e.message, false); }
 }
 // voltou para esta janela: se copiou a resposta da IA, ela entra sozinha
@@ -362,7 +397,7 @@ addEventListener("focus", conferirCopia);
 
 // ---- ações
 const avisar = (m, calmo = false) => { $("aviso").textContent = m; $("aviso").classList.toggle("calmo", calmo); };
-const saida = () => ({ tradutor:$("tradutor").value, qualidade:$("qualidade").value });
+const saida = () => ({ tradutor:$("tradutor").value, qualidade:$("qualidade").value, fundo:$("fundo").value !== "nao" });
 // tem de ser no clique: o navegador só baixa um idioma novo assim. Sem saber o idioma do vídeo, aposta no inglês
 const preparar = (de, para) => { if ($("tradutor").value === "auto" && de.split("-")[0] !== para.split("-")[0]) abrirTradutor(de, para); };
 // com vozes automáticas vai até o fim com as mais bem avaliadas; senão, para na escolha das vozes
@@ -497,7 +532,7 @@ comando("Ouvir a voz escolhida", () => ouvir(daVez().id), { tecla:"O", ic:"play"
 comando("Trocar de vídeo", clicar("bt-outro"), { ic:"troca", quando:em("elenco") });
 comando("Abrir no ChatGPT", clicar("bt-gpt"), { tecla:"G", ic:"fora", quando:em("traducao") });
 comando("Abrir no Claude", clicar("bt-claude"), { tecla:"C", ic:"fora", quando:em("traducao") });
-comando("Completar com a Automática", clicar("bt-completar"), { quando:em("traducao") });
+comando("Traduzir o que falta com a Automática", clicar("bt-completar"), { quando:em("traducao") });
 comando("Interromper a dublagem", pedirInterromper, { ic:"x", quando:() => ocupado() && !est.interrompendo });
 comando("Voltar às vozes", () => tentar(() => mandar("cancelar")), { ic:"onda", quando:() => ["dublando", "traducao"].includes(est.fase) && !est.interrompendo });
 comando("Assistir", () => ir($("p-assistir").href), { tecla:"A", ic:"play", quando:em("pronto") });

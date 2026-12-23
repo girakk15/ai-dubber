@@ -144,7 +144,8 @@ def _nota(v, pessoa, categoria):
     nota, motivos = 5.0, []
     hz = (pessoa or {}).get("hz")
     if hz:
-        genero = "m" if hz < 165 else "f"
+        # homem ou mulher vem da pessoa (o tom da voz, quando é claro, a escolha de quem usa ou a IA); o tom só aproxima
+        genero = (pessoa or {}).get("tom") or ("m" if hz < 165 else "f")
         dist = abs(12 * math.log2(v["tom"] / hz))
         if v["genero"] != genero:
             nota -= 2.2
@@ -180,8 +181,11 @@ def situacao_pc(nivel=None):
 
 def recomendar(idioma, pessoa=None, categoria=None, nivel=None, sempre=None):
     """Vozes do idioma, da que mais combina para a que menos combina (com o vídeo e com o PC), com 1 a 5 estrelas.
-    sempre: a voz de sempre do canal (quem.voz_do_canal). Vai para o começo da lista, sem mexer nas estrelas das outras."""
+    sempre: a voz de sempre do canal (quem.voz_do_canal). Vai para o começo da lista, sem mexer nas estrelas das outras.
+    Quem o programa reconheceu pela voz (conhecidas.py) traz a sua própria voz de sempre, que vale mais que a do canal."""
     pc, itens = situacao_pc(nivel), []
+    da_pessoa = ((pessoa or {}).get("sempre") or {}).get(idioma)
+    sempre = da_pessoa or sempre
     for v in catalogo(idioma):
         nota, motivos = _nota(v, pessoa, categoria)
         desconto, porque = _no_pc(v, pc)
@@ -198,7 +202,10 @@ def recomendar(idioma, pessoa=None, categoria=None, nivel=None, sempre=None):
     de_sempre = next((i for i in itens if i["id"] == sempre and _vale_sempre(i, pessoa)), None)
     if de_sempre:
         itens.remove(de_sempre)
-        itens.insert(0, dict(de_sempre, motivo="a voz de sempre neste canal", sempre=True))
+        nome = (pessoa or {}).get("nome")
+        motivo = (f"a voz de sempre de {nome}" if nome else "a mesma voz da última vez que essa pessoa apareceu") if da_pessoa \
+            else "a voz de sempre neste canal"
+        itens.insert(0, dict(de_sempre, motivo=motivo, sempre=True))
     return itens
 
 
@@ -233,12 +240,17 @@ def escolher_elenco(idioma, pessoas, categoria=None, nivel=None, sempre=None):
     primeira pega a melhor para si e deixa a segunda sem nenhuma que se distinga dela.
     Sozinho, o programa só escolhe vozes já baixadas (ou as Supertonic, as de sempre): nunca começa um download grande sem a pessoa pedir."""
     cat = {v["id"]: v for v in catalogo(idioma)}
-    ordem = sorted(pessoas, key=lambda p: (not (sempre and p["id"] == 0), -p.get("parte", 0)))
-    opcoes = []
+    tem_sempre = lambda p: (p.get("sempre") or {}).get(idioma) or (sempre and p["id"] == 0)
+    ordem = sorted(pessoas, key=lambda p: (not tem_sempre(p), -p.get("parte", 0)))  # quem tem voz de sempre escolhe antes
+    opcoes, presas = [], set()
     for p in ordem:
+        if (p.get("sempre") or {}).get(idioma) in presas:  # duas pessoas com a mesma voz de sempre: só a primeira fica com ela
+            p = dict(p, sempre=None)
         lista = [v for v in recomendar(idioma, p, categoria, nivel, sempre if p["id"] == 0 else None)
                  if v["motor"] == "supertonic" or not v["baixar_mb"]]
         opcoes.append(lista[:1] if lista[:1] and lista[0].get("sempre") else lista[:10])
+        if lista[:1] and lista[0].get("sempre"):
+            presas.add(lista[0]["id"])
     # busca em feixe: guarda os melhores elencos parciais e vai somando pessoas
     feixe = [(0.0, [])]
     for k, lista in enumerate(opcoes):

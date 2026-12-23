@@ -3,7 +3,7 @@
 Motor do Dublador (sem janela).
 
 dublar(): traduz as falas que vieram da transcrição, grava a voz, encaixa no tempo e salva.
-Nada do vídeo é baixado nem tocado aqui.
+Do vídeo, só o som é baixado (separar_fundo), para guardar a música e os efeitos sem a voz original; a imagem nunca.
 """
 import json
 import os
@@ -231,6 +231,65 @@ def _acelerar(a, tempo):
     return np.frombuffer(b, dtype=np.float32)
 
 
+# ---------------------------------------------------------------- música e efeitos do vídeo
+FUNDO_TAXA = 44100   # a taxa com que o Spleeter foi treinado
+FUNDO_BLOCO = 30     # segundos separados de cada vez: a memória não cresce com o tamanho do vídeo
+FUNDO_BORDA = 1      # segundos a mais de cada lado de um bloco, jogados fora: a emenda entre dois blocos não estala
+
+
+def separar_fundo(proj, duracao, tmp, saida, rel):
+    """Baixa o som do vídeo e guarda em saida (m4a) só a música e os efeitos, sem a voz de quem fala. Na hora de
+    ouvir, com o som original desligado, eles tocam junto com a dublagem (midia.pedaco)."""
+    import sherpa_onnx as so
+
+    import ouvir  # ouvir usa este módulo: importado só aqui
+    texto = "Guardando a música e os efeitos do vídeo"
+    arq = ouvir.baixar(proj["url"], tmp / "som", rel, texto + ": baixando o som")
+    rel.checar()
+    rel.status(None, texto)
+    d = recursos.obter("separacao")
+    sep = so.OfflineSourceSeparation(so.OfflineSourceSeparationConfig(model=so.OfflineSourceSeparationModelConfig(
+        spleeter=so.OfflineSourceSeparationSpleeterModelConfig(vocals=str(d / "vocals.fp16.onnx"), accompaniment=str(d / "accompaniment.fp16.onnx")),
+        num_threads=max(1, min(8, (os.cpu_count() or 2) - 1)))))
+    ff = str(recursos.ffmpeg())
+    ler = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-i", str(arq), "-t", f"{duracao:.3f}", "-vn", "-ac", "2",
+                            "-ar", str(FUNDO_TAXA), "-f", "f32le", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    # guardado em mono e na taxa da dublagem: é assim que os pedaços são tocados
+    gravar = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(FUNDO_TAXA), "-ac", "2", "-i", "-",
+                               "-ac", "1", "-ar", str(SR), "-c:a", "aac", "-b:a", "64k", str(saida)],
+                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=NO_WINDOW)
+    bloco, borda = FUNDO_BLOCO * FUNDO_TAXA, FUNDO_BORDA * FUNDO_TAXA
+
+    def pegar(n):
+        return np.frombuffer(ler.stdout.read(n * 8), np.float32).reshape(-1, 2)
+
+    try:
+        antes, atual, feito = np.zeros((0, 2), np.float32), pegar(bloco), 0.0
+        while len(atual):
+            rel.checar()
+            rel.status(min(1.0, feito / max(duracao, 1)), texto)
+            depois = pegar(bloco)
+            x = np.concatenate([antes, atual, depois[:borda]])
+            out = sep.process(sample_rate=FUNDO_TAXA, samples=np.ascontiguousarray(x.T))
+            if out.sample_rate != FUNDO_TAXA:
+                raise RuntimeError(f"o separador devolveu {out.sample_rate} Hz")
+            y = np.asarray(out.stems[1].data, np.float32)[:, len(antes):len(antes) + len(atual)]  # 0 é a voz, 1 o resto
+            gravar.stdin.write((np.clip(y.T, -1, 1) * 32767).astype(np.int16).tobytes())
+            feito += len(atual) / FUNDO_TAXA
+            antes, atual = atual[-borda:], depois
+        gravar.stdin.close()
+        if gravar.wait() != 0:
+            raise RuntimeError("ffmpeg falhou: " + gravar.stderr.read().decode(errors="ignore")[-300:])
+        if feito < 1:
+            raise RuntimeError("o som do vídeo veio vazio")
+    finally:
+        for p in (ler, gravar):
+            if p.poll() is None:
+                p.kill()
+        ler.stdout.close()
+        gravar.stderr.close()
+
+
 def montar_audio(falas, duracao, saida_wav, rel):
     com_som = [s for s in falas if s.get("som") is not None]
     plano = agendar([(s["ini"], len(s["som"]) / SR) for s in com_som])
@@ -344,6 +403,15 @@ def dublar(proj, op, rel, pedir_traducao):
         pronta.mkdir()
         (pronta / "legenda.srt").write_text(texto_srt(falas), encoding="utf-8")
         (pronta / "original.srt").write_text(texto_srt(proj["falas"], "orig"), encoding="utf-8")  # o roteiro mostra também o texto do vídeo
+        fundo = False
+        if op.get("fundo", True):
+            try:  # sem o som do vídeo, a dublagem sai do mesmo jeito: só sem a música por baixo
+                separar_fundo(proj, duracao, tmp, pronta / "fundo.m4a", rel)
+                fundo = True
+            except Cancelado:
+                raise
+            except Exception as ex:
+                rel.log(f"Sem a música e os efeitos do vídeo ({type(ex).__name__}: {str(ex)[:200]}).")
         rel.status(None, "Salvando a faixa dublada")
         run_ffmpeg(["-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(pronta / "dublagem.m4a")])
         usadas = {s["pessoa"] for s in falas}
@@ -351,12 +419,14 @@ def dublar(proj, op, rel, pedir_traducao):
             "id": proj["id"], "titulo": proj["titulo"], "canal": proj["canal"], "url": proj["url"], "duracao": proj["duracao"], "ate": ate, "idioma": tx.IDIOMAS[idioma],
             "origem": nome_do_idioma(proj["origem"]),
             "vozes": list(dict.fromkeys(vz.voz_por_id(op["elenco"].get(p), idioma)["nome"] for p in sorted(usadas))),
-            "criado": time.strftime("%Y-%m-%d %H:%M"),
+            "criado": time.strftime("%Y-%m-%d %H:%M"), "fundo": fundo,
         }, ensure_ascii=False, indent=1), encoding="utf-8")
         rel.checar()
         pasta.mkdir(parents=True, exist_ok=True)
-        for nome in ("legenda.srt", "original.srt", "dublagem.m4a", "info.json"):
+        for nome in ("legenda.srt", "original.srt", "dublagem.m4a", "info.json") + (("fundo.m4a",) if fundo else ()):
             os.replace(pronta / nome, pasta / nome)
+        if not fundo:  # o de uma dublagem anterior pode ter outro tamanho
+            (pasta / "fundo.m4a").unlink(missing_ok=True)
         res = {"pasta": str(pasta), "player": pasta.name}
         res["tempo"], res["ate"] = fmt_dur(time.time() - t0), ate
         return res

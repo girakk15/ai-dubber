@@ -271,7 +271,13 @@ def pedido_ia(falas, titulo, idioma, pessoas=None, canal="", parte=0, so=None, q
         de = range(max(1, numeros[0] - 4), numeros[0])
         ctx = " ".join((f"{letra(n)}: " if quem else "") + falas[n - 1]["orig"] for n in de)
         antes = f"<contexto>\nFalas logo antes, só para você se situar (não traduza): {ctx}\n</contexto>\n\n"
-    if quem:
+    if quem and quem.get("som"):  # quem fala veio das vozes no áudio: a IA mantém, e só diz quem é cada uma
+        regra_quem = """
+6. Quem fala
+- A letra de cada fala diz quem fala, e a voz de cada pessoa é diferente. Ela veio das vozes no áudio do vídeo e quase sempre está certa: mantenha a letra de cada fala.
+- Se tiver certeza de que duas pessoas falam na mesma fala, escreva o número duas vezes, uma linha para cada pessoa, na ordem em que falam.
+"""
+    elif quem:
         sem = not quem.get("marcas")
         regra_quem = f"""
 6. Quem fala
@@ -279,6 +285,7 @@ def pedido_ia(falas, titulo, idioma, pessoas=None, canal="", parte=0, so=None, q
 - {"Se na mesma fala uma pessoa pergunta e outra responde, escreva o número duas vezes, uma linha para cada pessoa, na ordem em que falam." if sem else "Se tiver certeza de que duas pessoas falam na mesma fala, escreva o número duas vezes, uma linha para cada pessoa, na ordem em que falam."}
 - Cada pessoa tem uma letra só, do começo ao fim. Letra nova (C, D...) só para quem ainda não falou.
 """
+    if quem:
         formato = f"""Responda só com as falas, dentro de um bloco de código. Na primeira linha, quem é cada pessoa: a letra, homem ou mulher, e o papel ou o nome. Depois, uma fala por linha: o número entre colchetes, a letra de quem fala e o texto, sem o limite.
 Pessoas: A = homem, apresentador; B = mulher, convidada
 [{numeros[0]} | A] texto
@@ -461,4 +468,122 @@ def para_voz(t):
     t = re.sub(r"\s+([,.;:?!…])", r"\1", re.sub(r"\s+", " ", t)).strip(" ,;")
     if t and not re.search(r"[.?!…。？！।]$", t):
         t += "."  # sem ponto a voz termina "pendurada"
+    return t
+
+
+# ---------------------------------------------------------------- texto limpo para o tradutor automático
+# A transcrição automática traz a fala como saiu: "What do you Do you have", "I I mean", "are are so bizarre", "cuz".
+# O tradutor automático traduz isso ao pé da letra e a frase sai quebrada. A IA do chat entende sozinha; ele não.
+# Só o que vai para o tradutor muda: o texto original da fala fica como veio.
+_GIRIAS_EN = {"cuz": "because", "coz": "because", "'cause": "because", "cause": None, "gonna": "going to", "wanna": "want to",
+              "gotta": "got to", "kinda": "kind of", "sorta": "sort of", "dunno": "don't know", "lemme": "let me",
+              "gimme": "give me", "outta": "out of", "lotta": "lot of", "tryna": "trying to", "y'know": "you know",
+              "ya": "you", "yall": "you all", "y'all": "you all", "'em": "them", "nah": "no", "yep": "yes", "yup": "yes"}
+# palavras que começam frase de novo quando a pessoa desiste no meio ("They So people…"): nunca nome próprio
+_RECOMECO = set("so do does did well and but what no yes it it's the we they he she you is are was were how why when where "
+                "that this like oh okay i i'm i've there there's let's can could would should if or my our".split())
+
+
+def _sem_repeticao(t):
+    """“I I mean” → “I mean”; “the the” → “the”; “I'm not a I'm not a” → “I'm not a”."""
+    for n in (3, 2):
+        t = re.sub(r"\b(\w+(?:'\w+)?(?:\s+\w+(?:'\w+)?){%d})(?:[,\s]+\1\b)+" % (n - 1), r"\1", t, flags=re.I)
+    return re.sub(r"\b(\w+(?:'\w+)?)(?:[,\s]+\1\b)+", r"\1", t, flags=re.I)
+
+
+def _sem_comeco_falso(frase):
+    """Tira o pedaço que a pessoa abandonou: “What do you Do you have…” → “Do you have…”. Só pedaço curto (até 4 palavras)
+    seguido de uma palavra de começo de frase em maiúscula, sem pontuação entre os dois."""
+    ws = frase.split()
+    for i in range(1, min(5, len(ws))):
+        w, antes = ws[i], ws[i - 1]
+        limpa = re.sub(r"[^\w']", "", w).lower()
+        if w[:1].isupper() and limpa in _RECOMECO and limpa != "i" and not re.search(r"[,.;:?!…\"]$", antes) \
+                and not (limpa.startswith("i'") and w.startswith("I'")):
+            return " ".join(ws[i:])
+    return frase
+
+
+def para_tradutor(t, idioma):
+    """O texto de uma fala do jeito que o tradutor automático entende melhor."""
+    t = re.sub(r"\s+", " ", t).strip()
+    if idioma.split("-")[0] != "en":
+        return _sem_repeticao(t)
+    t = re.sub(r"(?i)(?<![\w-])(?:u+m+|u+h+|e+rm*|hmm+)(?![\w-])[,.]?\s*", "", t)  # "Uh-huh" fica
+    t = re.sub(r"(?i)(^|[.?!]\s+)you know,\s*", r"\1", t)          # "You know, the…" → "The…"
+    t = re.sub(r"(?i),\s*you know\s*([,.?!])", r"\1", t)            # "…the thing, you know, that" → "…the thing, that"
+    t = re.sub(r"(?i),\s*like,", ",", t)
+
+    def giria(m):
+        novo = _GIRIAS_EN.get(m[0].lower())
+        if not novo:
+            return m[0]
+        return novo[:1].upper() + novo[1:] if m[0][:1].isupper() else novo
+    t = re.sub(r"(?<![\w'])'?[A-Za-z]+(?:'[A-Za-z]+)?(?![\w])", giria, t)
+    t = _sem_repeticao(t)
+    frases = re.split(r"(?<=[.?!…])\s+", t)
+    t = " ".join(_sem_comeco_falso(f) for f in frases)
+    t = re.sub(r"(^|[.?!]\s+)([a-z])", lambda m: m[1] + m[2].upper(), t)  # a frase que sobrou começa em maiúscula
+    return re.sub(r"\s+([,.?!])", r"\1", t).strip() or t
+
+
+# ---------------------------------------------------------------- números por extenso (só na tradução automática)
+# A IA do chat já escreve "cinquenta e dois mil"; o tradutor automático devolve "52,000", no formato do inglês, e a voz
+# leria "cinquenta e dois vírgula zero zero zero"
+_UNI = "zero um dois três quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove".split()
+_DEZ = [None, None] + "vinte trinta quarenta cinquenta sessenta setenta oitenta noventa".split()
+_CEM = [None, "cento"] + "duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos".split()
+
+
+def _ate_mil(n):
+    if n < 20:
+        return _UNI[n]
+    if n < 100:
+        return _DEZ[n // 10] + ("" if n % 10 == 0 else " e " + _UNI[n % 10])
+    if n == 100:
+        return "cem"
+    return _CEM[n // 100] + ("" if n % 100 == 0 else " e " + _ate_mil(n % 100))
+
+
+def extenso(n):
+    """Um número inteiro por extenso, em português: 1996 → "mil novecentos e noventa e seis"."""
+    if n < 1000:
+        return _ate_mil(n)
+    partes = []
+    for valor, um, varios in ((10 ** 12, "um trilhão", "trilhões"), (10 ** 9, "um bilhão", "bilhões"),
+                              (10 ** 6, "um milhão", "milhões"), (1000, "mil", "mil")):
+        q, n = divmod(n, valor)
+        if q:
+            partes.append(um if q == 1 else f"{extenso(q)} {varios}")
+    if n:
+        partes.append(_ate_mil(n))
+    if len(partes) == 1:
+        return partes[0]
+    # "e" antes do último pedaço quando ele é redondo ou menor que cem: "mil e quinhentos", "dois mil e dez"
+    junta = " e " if n and (n < 100 or n % 100 == 0) else " "
+    return ", ".join(partes[:-1]).replace(", ", " ") + junta + partes[-1] if n else " e ".join(partes) if len(partes) == 2 \
+        else " ".join(partes)
+
+
+def _num(txt):
+    return int(re.sub(r"[.,\s]", "", txt))
+
+
+def numeros_por_extenso(t, idioma):
+    """Troca os algarismos que o tradutor automático devolveu pelas palavras. Só para o português."""
+    if idioma.split("-")[0] != "pt":
+        return t
+
+    def decimal(m):
+        a, b = m[1], m[2]
+        return f"{extenso(_num(a))} vírgula {' '.join(_UNI[int(c)] for c in b) if b.startswith('0') else extenso(int(b))}"
+    t = re.sub(r"(\d)s\b", r"\1", t)  # "os 47s" do inglês
+    fracoes = {"1/2": "meio", "1/3": "um terço", "2/3": "dois terços", "1/4": "um quarto", "3/4": "três quartos"}
+    t = re.sub(r"(?<![\d/])(\d+)/(\d+)(?![\d/])", lambda m: fracoes.get(m[0]) or f"{extenso(int(m[1]))} barra {extenso(int(m[2]))}", t)
+    t = re.sub(r"(\d+):(\d{2})\b", lambda m: f"{extenso(int(m[1]))} e {extenso(int(m[2]))}" if int(m[2]) else extenso(int(m[1])), t)
+    t = re.sub(r"\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)", lambda m: f"{extenso(_num(m[1]))} {'dólar' if _num(m[1]) == 1 else 'dólares'}", t)
+    t = re.sub(r"(?<![\d.,])(\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*)(?![\d]|[.,]\d)", lambda m: extenso(_num(m[1])), t)  # 52,000 e 52.000
+    t = re.sub(r"(?<![\d.,])(\d+)[.,](\d{1,2})(?![\d])", decimal, t)
+    t = re.sub(r"(?<![\d.,])(\d+)(?![\d])", lambda m: extenso(int(m[1])), t)
+    t = re.sub(r"(\w)\s?%", r"\1 por cento", t)
     return t

@@ -736,10 +736,21 @@ async function abrirAjustes() {
       est.ligado, async (liga, c) => {
         try { await mandar("estatisticas", { ligado:liga }); } catch (e) { c.checked = !liga; avisarTela(e.message, { tipo:"ruim" }); }
       })] : []),
+    ...(est && est.vozes ? [vozesLembradas(est.vozes)] : []),
     el("div", { className:"linha" }, el("button", { className:"bt", textContent:"Fechar", onclick:() => d.close() })));
   d.onclick = e => { if (e.target === d) d.close(); };
   document.body.append(d);
   d.showModal();
+}
+// as vozes que o programa reconhece de um vídeo para outro: ficam só neste computador, e dá para apagar
+function vozesLembradas(n) {
+  const nota = el("small", {}, `O programa reconhece ${n === 1 ? "1 voz" : n + " vozes"} de vídeos anteriores e dá a elas a mesma voz de dublagem. Isso fica só neste computador.`);
+  const bt = el("button", { className:"bt quieto", textContent:"Esquecer as vozes" });
+  bt.onclick = async () => {
+    try { await mandar("esquecer_vozes"); nota.textContent = "Pronto: nenhuma voz é lembrada agora."; bt.remove(); }
+    catch (e) { avisarTela(e.message, { tipo:"ruim" }); }
+  };
+  return el("div", { className:"opcao" }, el("span", {}, el("b", {}, "Vozes reconhecidas"), nota), bt);
 }
 function abrirAjuda() {
   $("ajuda")?.remove();

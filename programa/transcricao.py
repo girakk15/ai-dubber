@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Dublar a partir da transcrição, buscada pelo link (legenda.py). Não baixa vídeo nem áudio.
+"""Dublar a partir da transcrição, buscada pelo link (legenda.py). Não baixa o vídeo; o som, só com uma voz para cada pessoa.
 
 O título e o canal vêm do oEmbed, o serviço público do YouTube para mostrar o cartão de um link.
 """
@@ -52,6 +52,8 @@ def preparar(link, destino, rel, mostrar):
                 palavras = tx.pontuar_ingles(palavras)
             except Exception as ex:
                 rel.log(f"Segue sem pontuar ({type(ex).__name__}: {str(ex)[:80]}).")
+    # as palavras e as marcas ficam guardadas: com o som (ouvir.py), as vezes de falar são refeitas por ele
+    proj["palavras"], proj["trocas"] = palavras, trocas
     palavras, turnos, proj["vezes"] = conversa.separar(palavras, trocas)
     proj["falas"] = tx.montar_falas(palavras, turnos, sem_espaco=idioma in tx.SEM_ESPACO)
     conversa.dividir(proj, idioma)

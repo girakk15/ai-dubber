@@ -1,6 +1,6 @@
 # Política de privacidade do AI Dubber
 
-Última atualização: 22 de dezembro de 2026.
+Última atualização: 23 de dezembro de 2026.
 Responsável: Girakk. Contato: aidubber.app@gmail.com
 
 O AI Dubber funciona no seu computador. Os vídeos que você dubla, os textos traduzidos e as vozes geradas não são enviados ao responsável pelo programa. Ele não tem anúncios. Para sabermos quantas pessoas usam o programa e onde ele falha, ele manda estatísticas de uso anônimas, que você pode desligar.
@@ -38,6 +38,8 @@ Os pagamentos são feitos pelo Mercado Pago, nas páginas dele. Os dados do seu 
 - Quantos vídeos você dublou hoje, para o limite do plano grátis, e o dia em que o teste grátis começou.
 - O acesso à sua conta, guardado de forma que só o seu usuário do Windows consegue abrir.
 - As vozes e os modelos de tradução baixados.
+- A música e os efeitos de cada vídeo dublado, já sem a voz original, para tocarem junto com a dublagem. Eles são apagados com a dublagem.
+- Uma "impressão" numérica de cada voz ouvida, com a voz de dublagem usada para ela, para a mesma pessoa sair com a mesma voz em outro vídeo. Ela serve só para comparar vozes: não dá para ouvir nem refazer a voz a partir dela. Você pode apagar todas em Configurações, em "Esquecer as vozes".
 
 Você pode apagar as dublagens pelo programa. Ao desinstalar, o programa pergunta se deve apagar também as dublagens e as vozes.
 
@@ -53,7 +55,7 @@ Essas informações são usadas na hora e não saem do computador.
 
 Como em qualquer acesso à internet, estes serviços recebem o seu endereço IP e seguem as próprias políticas:
 
-- **YouTube (Google):** recebe o endereço do vídeo, para informar o título, a capa e a transcrição.
+- **YouTube (Google):** recebe o endereço do vídeo, para informar o título, a capa e a transcrição. O programa também baixa o som do vídeo para separar a música e os efeitos da voz original (a opção "Música e efeitos do vídeo", que dá para desligar) e, com "uma voz para cada pessoa" ligada, para reconhecer quem fala. O som é usado só no seu computador e apagado em seguida.
 - **Supabase:** guarda a sua conta e as estatísticas de uso. O programa confere a assinatura ao abrir e a cada 6 horas.
 - **Mercado Pago:** recebe os pagamentos.
 - **Gmail (Google):** envia o código de acesso ao seu e-mail.

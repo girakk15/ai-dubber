@@ -16,6 +16,13 @@ _PACOTES = {
     "pontuacao": (_BASE + "punctuation-models/sherpa-onnx-online-punct-en-2024-08-06.tar.bz2",
                   "9f5e5a72c7d2829635bd074fce92b6bbd5b78da8a52e7ad8ed1be933f366b99d",
                   ["model.int8.onnx", "bpe.vocab"]),
+    # a "impressão digital" de uma voz, para separar quem fala pelo som (CAM++ do 3D-Speaker, Apache-2.0, treinado no VoxCeleb)
+    "falantes": (_BASE + "speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+                 "98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5", None),
+    # separa a voz de quem fala da música e dos efeitos (Spleeter, da Deezer, MIT; versão fp16 do sherpa-onnx)
+    "separacao": (_BASE + "source-separation-models/sherpa-onnx-spleeter-2stems-fp16.tar.bz2",
+                  "d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2",
+                  ["vocals.fp16.onnx", "accompaniment.fp16.onnx"]),
 }
 _trava = threading.Lock()
 

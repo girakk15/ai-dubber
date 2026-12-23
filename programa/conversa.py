@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Quem fala em cada vez, só pelo texto da legenda: não há áudio para ouvir as vozes.
+"""Quem fala em cada vez.
+
+Com uma voz para cada pessoa ligada, o som do vídeo decide (ouvir.py, em _pelo_som): cada voz é uma pessoa, e o tom
+dela diz homem ou mulher quando é claro. O que vem abaixo é o caminho só pelo texto, quando o som não vem.
 
 A legenda marca onde outra pessoa começa (legenda.py). O trecho entre duas marcas é uma "vez". Três pistas dizem de
 quem é cada vez:
@@ -16,9 +19,12 @@ import math
 import re
 from collections import Counter
 
+import numpy as np
+
 import quem
 
 MAX_PESSOAS = 6
+TOM_HOMEM, TOM_MULHER = 132, 160  # Hz: até aqui é voz de homem, daqui para cima de mulher (medido em 5 vídeos e 26 vozes)
 PESO_JEITO, PESO_LEX, CURTA = 1.0, 0.3, 40  # o quanto o jeito de falar e as palavras de cada pessoa pesam contra a alternância
 _FICA = math.log(0.1)  # a mesma pessoa em duas vezes seguidas: só quando a legenda marcou errado
 # o "aham" de quem está ouvindo: sairia como uma voz atropelando a outra
@@ -276,8 +282,54 @@ def quantas_achou(vezes):
     return max(2, min(MAX_PESSOAS, len(_nomes(vezes, MAX_PESSOAS))))
 
 
+def _pelo_som(proj, idioma, n):
+    """Com o som (ouvir.py): as vezes de falar são refeitas onde a voz muda, e cada pessoa é uma voz. A legenda só
+    entra com os nomes. O tom de cada voz diz se é homem ou mulher e ajuda a escolher a voz da dublagem."""
+    import conhecidas
+    import ouvir
+    import texto as tx
+    som, pal = proj["som"], proj["palavras"]
+    r, k = ouvir.agrupar(som, n, conhecidas.impressoes(), conhecidas.JANELA, conhecidas.MESMA)
+    if not n:
+        proj["quantas_som"] = k
+    voz = ouvir.por_palavra(pal, som, r, k)
+    trocas = [(p[0], None) for i, p in enumerate(pal) if i and voz[i] != voz[i - 1]]
+    palavras, turnos, vezes = separar(pal, trocas)
+    inicio = [p[0] for p in pal]
+    for v in vezes:  # a pessoa da vez: a da maioria das palavras dela (um "aham" do outro no meio não conta)
+        de = [voz[i] for i in range(len(pal)) if v["ini"] <= inicio[i] <= v["fim"]]
+        v["pessoa"] = Counter(de).most_common(1)[0][0] if de else 0
+    proj["vezes"] = vezes
+    proj["falas"] = tx.montar_falas(palavras, turnos, sem_espaco=idioma in tx.SEM_ESPACO)
+    _pistas(vezes, idioma)
+    nomes = {}
+    for s in range(k):  # o nome de quem se apresenta, se for sempre a mesma voz
+        sou = Counter(v["sou"] for v in vezes if v["pessoa"] == s and v["sou"])
+        if sou and sou.most_common(1)[0][0] not in nomes.values():
+            nomes[s] = sou.most_common(1)[0][0]
+    novo = _contar(proj, nomes, renumerar=True)
+    centros = ouvir._centros(som["emb"], r, k)
+    contas = np.bincount(r, minlength=k)
+    som["centros"] = {k2: centros[velho] for velho, k2 in novo.items()}  # a impressão da voz de cada pessoa
+    som["janelas"] = {k2: int(contas[velho]) for velho, k2 in novo.items()}
+    hz = ouvir.tons(som, r, k)
+    for velho, k2 in novo.items():
+        p = next(x for x in proj["pessoas"] if x["id"] == k2)
+        if hz.get(velho):
+            p["hz"] = round(hz[velho])
+            # o tom da voz vale mais que o nome ou o canal, quando é claro. Entre os dois fica a pista de antes: voz de
+            # mulher mais grave (ou rouca) e de homem mais aguda se misturam ali
+            if hz[velho] >= TOM_MULHER:
+                p["tom"] = "f"
+            elif hz[velho] <= TOM_HOMEM:
+                p["tom"] = "m"
+    conhecidas.reconhecer(proj)  # quem já foi ouvido em outro vídeo ganha o nome, o gênero e a voz de antes
+
+
 def dividir(proj, idioma, n=None):
     """Decide de quem é cada vez. n: quantas pessoas, quando quem usa disse; None = o programa acha."""
+    if proj.get("som") is not None:
+        return _pelo_som(proj, idioma, n)
     vezes = proj["vezes"]
     if "sou" not in (vezes[0] if vezes else {"sou": 1}):
         _pistas(vezes, idioma)
@@ -331,8 +383,10 @@ def aplicar_ia(proj, traduzidas, pessoas_ia=None):
         return set()
     antes = {p["id"] for p in proj["pessoas"]}
     falas = proj["falas"]
+    # com o som, quem fala já veio das vozes: a IA só diz quem é cada pessoa e divide a fala com pergunta e resposta
+    som = proj.get("som") is not None
     for i, s in enumerate(falas):
-        if i in letra_de:
+        if i in letra_de and not som:
             s["pessoa"] = min(_numero(letra_de[i]), MAX_PESSOAS - 1)
     # a vez de falar se divide onde a IA disse que mudou quem fala
     grupos = []
@@ -355,7 +409,8 @@ def aplicar_ia(proj, traduzidas, pessoas_ia=None):
     for letra, (genero, desc) in (pessoas_ia or {}).items():
         p = next((x for x in proj["pessoas"] if x["id"] == _numero(letra)), None)
         if p:
-            p["tom"] = genero or p["tom"]
+            claro = p.get("hz") and not TOM_HOMEM < p["hz"] < TOM_MULHER  # o tom da voz já disse homem ou mulher
+            p["tom"] = p["tom"] if claro else genero or p["tom"]
             papel = re.sub(r"(?i)\b(?:homem|mulher|masculino|feminino|man|woman|male|female)\b[,;]?\s*", "", desc).strip(" ,.;")
             if papel and not p.get("nome"):
                 p["nome"] = papel[:1].upper() + papel[1:30]

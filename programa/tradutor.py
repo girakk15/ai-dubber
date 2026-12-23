@@ -149,7 +149,8 @@ def _igual(a, b):
 
 def traduzir(falas, origem, destino, rel):
     """Devolve a lista de textos traduzidos, na ordem das falas."""
-    textos = [re.sub(r"\s+", " ", s["orig"]).strip() for s in falas]
+    # sem gaguejos, começos abandonados e gírias ("cuz", "gonna"): o tradutor traduz ao pé da letra (tx.para_tradutor)
+    textos = [tx.para_tradutor(s["orig"], origem) for s in falas]
     tem = [i for i, t in enumerate(textos) if re.search(r"\w", t)]  # só música ou símbolo: não há o que traduzir
     reserva = origem.split("-")[0] == "en" and destino in _RESERVA
     saida, limite = list(textos), max(3, len(tem) * 0.2)
@@ -169,4 +170,4 @@ def traduzir(falas, origem, destino, rel):
             saida[i] = t
     if sum(_igual(textos[i], saida[i]) for i in tem) > limite:  # não grava dublagem no idioma original
         raise RuntimeError("A tradução automática falhou em muitas falas. Escolha outra opção em “Tradução”.")
-    return saida
+    return [tx.numeros_por_extenso(t, destino) for t in saida]  # "52,000" vira "cinquenta e dois mil", como a voz fala

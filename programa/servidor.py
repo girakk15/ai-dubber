@@ -16,6 +16,7 @@ from pathlib import Path
 
 import area
 import atualizador
+import conhecidas
 import conta
 import conversa
 import estatisticas
@@ -23,6 +24,7 @@ import janela
 import lugares
 import midia
 import motor
+import ouvir
 import plano
 import quem
 import silencio
@@ -70,7 +72,7 @@ class Sessao:
     @staticmethod
     def _vazio():
         return {"fase": "inicio", "etapa": 0, "texto": "", "frac": None, "eta": None, "log": [], "video": None,
-                "pessoas": [], "quantas_achou": 1, "marcas": False, "varias": False, "quem_ia": False, "rodada": 0, "faixa": [], "aviso": None, "idioma": "pt-BR", "origem": None, "resultado": None, "erro": None,
+                "pessoas": [], "quantas_achou": 1, "marcas": False, "som": False, "varias": False, "quem_ia": False, "rodada": 0, "faixa": [], "aviso": None, "idioma": "pt-BR", "origem": None, "resultado": None, "erro": None,
                 "trad": None, "nav": None, "interrompendo": False, "limite": False}
 
     def mudar(self, **k):
@@ -137,12 +139,18 @@ class Sessao:
             proj["varias"] = bool(d.get("varias")) and not plano.limitado()
             if not proj["varias"] and len(proj["pessoas"]) > 1:
                 conversa.dividir(proj, proj["origem"], 1)
+            # com uma voz para cada pessoa, quem fala sai do som do vídeo. Com uma voz só, o som também entra quando não se sabe
+            # se é homem ou mulher: o tom da voz diz, e quem já foi ouvido em outro vídeo é reconhecido (antes, o programa perguntava)
+            if proj["varias"] or (not plano.limitado() and not proj["pessoas"][0]["tom"]):
+                self._ouvir(proj, rel)
             self.proj = proj
             varias = len(proj["pessoas"]) > 1
             # com uma voz só (plano grátis), não há o que perguntar. Com várias pessoas, a divisão é um palpite: a pessoa confere
             sabe = plano.limitado() or (not varias and bool(proj["pessoas"][0]["tom"]))
             if varias and not plano.limitado():
-                proj["aviso"] = f"Parece que {len(proj['pessoas'])} pessoas falam neste vídeo. Confira quem fala e escolha uma voz para cada uma."
+                proj["aviso"] = (f"Pelo som, {len(proj['pessoas'])} pessoas falam neste vídeo. Confira e escolha uma voz para cada uma."
+                                 if proj.get("som") is not None else
+                                 f"Parece que {len(proj['pessoas'])} pessoas falam neste vídeo. Confira quem fala e escolha uma voz para cada uma.")
             elif not sabe:
                 proj["aviso"] = "Não deu para saber se quem fala é homem ou mulher. Escolha uma voz: o AI Dubber lembra para este canal."
             self.mudar(fase="elenco", aviso=proj.get("aviso"), **self._quem(), rodada=self.estado["rodada"] + 1, faixa=self._faixa(proj["falas"]), origem=proj["origem"],
@@ -151,10 +159,26 @@ class Sessao:
                 self.dublar(dict(d, idioma=destino))
         self._rodar(f)
 
+    def _ouvir(self, proj, rel):
+        """Separa quem fala pelo som (ouvir.py). Se o som não vier, segue com o que a legenda diz e avisa no registro."""
+        try:
+            ouvir.analisar(proj, TEMP_DIR / f"som-{proj['id']}", rel)
+        except Cancelado:
+            raise
+        except Exception as ex:
+            proj["som_erro"] = str(ex)[:200] or type(ex).__name__
+            rel.log(f"Sem o som do vídeo ({type(ex).__name__}: {str(ex)[:200]}). Quem fala sai só da legenda.")
+            return
+        conversa.dividir(proj, proj["origem"], None if proj.get("varias") else 1)
+        rel.log(f"Pelo som: {len(proj['pessoas'])} pessoa(s), " +
+                ", ".join(f"{chr(65 + p['id'])} {p['hz']} Hz" for p in proj["pessoas"] if p.get("hz")) + ".")
+
     def _quem(self):
-        """O que a tela mostra sobre quem fala."""
+        """O que a tela mostra sobre quem fala. marcas: dá para separar as pessoas sem a IA (pelo som ou pela legenda)."""
         p = self.proj
-        return {"pessoas": p["pessoas"], "quantas_achou": p.get("quantas_achou", 1), "marcas": conversa.tem_marcas(p),
+        som = p.get("som") is not None
+        return {"pessoas": p["pessoas"], "quantas_achou": p.get("quantas_som") if som else p.get("quantas_achou", 1),
+                "marcas": som or not p.get("som_erro") or conversa.tem_marcas(p), "som": som,
                 "varias": p.get("varias", False), "quem_ia": p.get("quem_ia", False)}
 
     @staticmethod
@@ -205,7 +229,7 @@ class Sessao:
                 if int(k) == 0:  # o canal lembra de quem fala primeiro: o dono dele, não os convidados
                     quem.lembrar(self.proj["canal"], validas[v])
         op = {"destino": idioma, "tradutor": "claude" if d.get("tradutor") == "claude" else "auto", "varias": self.proj.get("varias", False),
-              "elenco": elenco, "nivel": nivel, "ate": plano.corte(self.proj["duracao"])}
+              "fundo": d.get("fundo") is not False, "elenco": elenco, "nivel": nivel, "ate": plano.corte(self.proj["duracao"])}
         proj = self.proj
         self.mudar(fase="dublando", etapa=1, aviso=proj.get("aviso"), texto="Começando", frac=None, eta=None, idioma=idioma, resultado=None, erro=None, interrompendo=False)
 
@@ -219,6 +243,10 @@ class Sessao:
                 return
             if not plano.limitado():  # no plano grátis a voz é sempre a mesma: não é uma escolha para lembrar
                 quem.lembrar_voz(proj["canal"], idioma, op["elenco"].get(0))
+                try:  # cada voz ouvida, com a voz de dublagem que ganhou: a mesma pessoa em outro vídeo sai igual
+                    conhecidas.lembrar(proj, idioma, op["elenco"])
+                except Exception as ex:
+                    rel.log(f"Não deu para lembrar as vozes ({type(ex).__name__}).")
             plano.contar(proj["id"])
             estatisticas.registrar("dublou", minutos=round(proj["duracao"] / 60) if proj.get("duracao") else None, idioma=idioma,
                                    qualidade=nivel, tradutor=op["tradutor"], pessoas=len(proj["pessoas"]))
@@ -270,7 +298,7 @@ class Sessao:
                 primeira = tx.pedacos(valor)[0][0]
                 if primeira:
                     letras.update({n: primeira for n in range(x, y + 1)})
-            quem_fala = {"marcas": conversa.tem_marcas(self.proj), "letras": letras,
+            quem_fala = {"marcas": conversa.tem_marcas(self.proj), "som": self.proj.get("som") is not None, "letras": letras,
                          "pessoas": {k: d for k, (_, d) in (self.proj.get("pessoas_ia") or {}).items()}}
         return tx.pedido_ia(self.proj["falas"], self.proj["titulo"], self.trad["idioma"], self.proj["pessoas"],
                             self.proj["canal"], parte, so if so and len(so) < b - a + 1 else None, quem_fala)
@@ -338,8 +366,10 @@ class Sessao:
             if d["varias"] and plano.limitado():
                 raise plano.Limite("Uma voz para cada pessoa é para assinantes.")
             self.proj["varias"] = bool(d["varias"])
-            conversa.dividir(self.proj, self.proj["origem"], None if d["varias"] else 1)
             self.proj["quem_ia"] = False
+            if d["varias"] and self.proj.get("som") is None and not self.proj.get("som_erro"):
+                return self._ouvir_depois()
+            conversa.dividir(self.proj, self.proj["origem"], None if d["varias"] else 1)
         elif not self.proj.get("varias"):
             raise ValueError("Ligue “Uma voz para cada pessoa” primeiro.")
         elif "quantas" in d:
@@ -354,6 +384,37 @@ class Sessao:
         self.proj["aviso"] = None
         self.mudar(**self._quem(), faixa=self._faixa(self.proj["falas"]), aviso=None, rodada=self.estado["rodada"] + 1)
         return {"pessoas": self.proj["pessoas"]}
+
+    def _ouvir_depois(self):
+        """A pessoa ligou uma voz para cada pessoa na tela das vozes: ouve o vídeo agora e volta para ela."""
+        proj = self.proj
+        self.mudar(fase="preparando", texto="Ouvindo quem fala", frac=None)
+
+        def f(rel):
+            rel.etapa(0, "Ouvindo quem fala")
+            try:
+                self._ouvir(proj, rel)
+            except Cancelado:  # parou no meio: volta às vozes com uma voz só, como estava
+                proj["varias"] = False
+                conversa.dividir(proj, proj["origem"], 1)
+                self.mudar(**self._quem(), faixa=self._faixa(proj["falas"]), rodada=self.estado["rodada"] + 1)
+                raise
+            if proj.get("som") is None:  # sem o som: como antes, pela legenda
+                try:
+                    conversa.dividir(proj, proj["origem"])
+                    proj["aviso"] = "Não deu para ouvir o vídeo agora: quem fala saiu do texto da legenda. Confira."
+                except ValueError as ex:
+                    proj["varias"] = False
+                    conversa.dividir(proj, proj["origem"], 1)
+                    proj["aviso"] = f"Não deu para ouvir o vídeo agora. {ex}"
+            else:
+                n = len(proj["pessoas"])
+                proj["aviso"] = f"Pelo som, {n} pessoas falam neste vídeo. Confira e escolha uma voz para cada uma." if n > 1 else None
+            rel.checar()
+            self.mudar(fase="elenco", aviso=proj.get("aviso"), **self._quem(), faixa=self._faixa(proj["falas"]),
+                       rodada=self.estado["rodada"] + 1)
+        self._rodar(f)
+        return {"pessoas": proj["pessoas"]}
 
     def completar(self, d):
         if self.estado["fase"] != "traducao":
@@ -374,6 +435,9 @@ class Sessao:
         """Para tudo e apaga o que estava sendo feito, inclusive a transcrição e a tradução. Volta à tela inicial."""
         rel, fase = self.rel, self.estado["fase"]
         if not rel or not (self.trabalhando() or fase == "traducao"):
+            return
+        if fase == "preparando" and self.proj is not None:  # ouvindo o vídeo a partir das vozes: volta para elas
+            rel.parar.set()
             return
         rel.apagar = True
         rel.parar.set()
@@ -491,6 +555,11 @@ class Sessao:
         estatisticas.ligar(bool(d.get("ligado")))
         return estatisticas.situacao()
 
+    def esquecer_vozes(self, d):
+        """Apaga as vozes reconhecidas de vídeos anteriores (conhecidas.py)."""
+        conhecidas.esquecer()
+        return {"vozes": 0}
+
     def aba(self, d):
         """A extensão conta o que a aba do vídeo está fazendo."""
         marcar_extensao(True)
@@ -540,7 +609,7 @@ class Sessao:
 
 SESSAO = Sessao()
 PORTA = 0  # preenchida ao iniciar
-COMANDOS = {"preparar", "dublar", "quem", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "pular", "extensao", "conferir_extensao", "abrir_extensoes", "padrao", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar", "estatisticas"}
+COMANDOS = {"preparar", "dublar", "quem", "resposta", "completar", "cancelar", "interromper", "voltar", "novo", "abrir", "apagar", "chat", "copiado", "video", "aba", "pular", "extensao", "conferir_extensao", "abrir_extensoes", "padrao", "som", "janela", "falas", "atualizar", "codigo", "entrar", "sair", "assinar", "conferir", "desassinar", "estatisticas", "esquecer_vozes"}
 # os navegadores que aceitam a extensão: nome e página de extensões. O Edge desenha a página do jeito dele (veja comum.js)
 EXTENSOES = {"brave.exe": ("Brave", "brave://extensions"), "msedge.exe": ("Edge", "edge://extensions"), "chrome.exe": ("Chrome", "chrome://extensions"),
              "opera.exe": ("Opera", "opera://extensions"), "vivaldi.exe": ("Vivaldi", "vivaldi://extensions")}
@@ -721,7 +790,7 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json({"pasta": str(pasta_da_extensao()), "nome": nome, "pagina": pagina, "vista": extensao_vista()})
             if caminho == "/api/pedaco":
                 pasta = SESSAO._pasta_da_lista(q.get("d"))
-                return self._enviar(midia.pedaco(pasta, int(q.get("n", 0)), float(q.get("vel", 1))), "application/octet-stream", extra={"X-Taxa": str(midia.TAXA)})
+                return self._enviar(midia.pedaco(pasta, int(q.get("n", 0)), float(q.get("vel", 1)), q.get("fundo") == "1"), "application/octet-stream", extra={"X-Taxa": str(midia.TAXA)})
             if caminho == "/api/original":
                 return self._json(original(SESSAO._pasta_da_lista(q.get("d"))))
             if caminho == "/api/lista":
@@ -737,7 +806,7 @@ class _Handler(BaseHTTPRequestHandler):
             if caminho == "/api/conta":
                 return self._json(conta.situacao())
             if caminho == "/api/estatisticas":
-                return self._json(estatisticas.situacao())
+                return self._json(dict(estatisticas.situacao(), vozes=conhecidas.quantas()))
             if caminho == "/api/plano":
                 return self._json(plano.situacao())
             if caminho == "/api/idiomas":

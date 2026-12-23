@@ -23,7 +23,8 @@ O AI Dubber lê a transcrição do vídeo, traduz, cria a narração no seu comp
 - **A voz acompanha o vídeo:** pausa, pula e muda de velocidade junto com ele.
 - **Dez vozes**, masculinas e femininas, em três níveis de qualidade.
 - **Tradução automática** pelo navegador, ou pela IA de sua preferência.
-- **Tudo no seu computador:** o vídeo não é baixado, só o texto das falas.
+- **Tudo no seu computador:** a imagem do vídeo não é baixada. O som é, para separar a música e os efeitos da voz original (eles tocam por baixo da dublagem quando o som do YouTube está desligado; dá para desligar essa opção) e, com uma voz para cada pessoa, para reconhecer quem fala. Depois ele é apagado.
+- **Reconhece vozes:** quem já apareceu em outro vídeo dublado sai com a mesma voz de dublagem.
 
 ## Requisitos
 

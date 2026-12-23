@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Pega a transcrição do vídeo pelo link. Baixa só o texto: nunca o vídeo nem o áudio.
+"""Pega a transcrição do vídeo pelo link. Baixa só o texto, nunca o vídeo. O som, só com uma voz para cada pessoa (ouvir.py).
 
 ATENÇÃO: não é uma API oficial. O YouTube só entrega a transcrição oficialmente ao dono do vídeo, então isto pode
 parar de funcionar e precisa ser avaliado antes de vender. Está isolado aqui.

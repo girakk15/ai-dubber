@@ -75,8 +75,48 @@
   .fixa { position:sticky; bottom:0; z-index:2; display:flex; justify-content:space-between; gap:var(--e12); margin:var(--e24) calc(50% - 50vw) 0; padding:var(--e16) calc(50vw - 50%); background:var(--fundo); border-top:1px solid var(--linha); }
 
   /* tradução pelo chat */
-  .tarefas { list-style:none; margin:var(--e24) 0 0; padding:0; counter-reset:n; display:grid; gap:var(--e24); } .tarefas li { counter-increment:n; display:grid; grid-template-columns:28px 1fr; gap:var(--e16); }
-  .tarefas li::before { content:counter(n); display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--banda); font-size:var(--f14); font-weight:700; } .tarefas .linha { margin-top:var(--e12); }
+  /* a ida e a volta: dois nós e duas setas, uma para cada lado */
+  .ida-volta { display:flex; align-items:center; gap:var(--e12); margin-top:var(--e24); padding:var(--e16) var(--e24); border-radius:var(--c12); background:var(--leve); }
+  .ida-volta .no { display:flex; align-items:center; gap:var(--e8); padding:var(--e8) var(--e12); border:1px solid var(--linha); border-radius:var(--c12); background:var(--folha); font-size:var(--f14); font-weight:600; white-space:nowrap; }
+  .marca-mini { width:18px; height:18px; background:currentColor; -webkit-mask:url(/icones/microfone.svg) center/contain no-repeat; mask:url(/icones/microfone.svg) center/contain no-repeat; }
+  /* duas setas bem separadas: a de cima vai (o pedido), a de baixo volta (a resposta). Ponta em triângulo, centrada na linha */
+  .ida-volta .seta { flex:1; display:grid; gap:var(--e8); min-width:96px; padding:0 var(--e4); text-align:center; } .ida-volta small { font-size:var(--f13); line-height:1.2; color:var(--suave); }
+  .ida-volta .seta i { --c:var(--suave); position:relative; height:2px; margin:0 10px 0 0; border-radius:1px; background:var(--c); }
+  .ida-volta .seta i.volta { --c:light-dark(#e0ad00, var(--voz)); margin:0 0 0 10px; }  /* o amarelo da voz, um tom acima no claro para aparecer no cinza */
+  .ida-volta .seta i::after { content:""; position:absolute; top:-5px; right:-10px; width:10px; height:12px; background:var(--c); clip-path:polygon(0 0, 100% 50%, 0 100%); }
+  .ida-volta .seta i.volta::after { right:auto; left:-10px; clip-path:polygon(100% 0, 0 50%, 100% 100%); }
+  /* um ponto corre por cada seta, no sentido dela, e some antes da ponta */
+  .ida-volta .seta i::before { content:""; position:absolute; top:-2px; width:6px; height:6px; border-radius:50%; background:var(--c); box-shadow:0 0 0 3px var(--leve); animation:vai 2.4s ease-in-out infinite; }
+  .ida-volta .seta i.volta::before { animation-name:volta; animation-delay:1.2s; }
+  @keyframes vai { from { left:0; opacity:0; } 20%, 70% { opacity:1; } to { left:calc(100% - 6px); opacity:0; } }
+  @keyframes volta { from { left:calc(100% - 6px); opacity:0; } 20%, 70% { opacity:1; } to { left:0; opacity:0; } }
+  /* partes: uma faixa por parte, do tamanho dela; a feita fica verde, a da vez fica escura */
+  .partes-ia { margin-top:var(--e24); } .partes { list-style:none; display:flex; gap:var(--e4); margin:var(--e8) 0 0; padding:0; }
+  .partes li { flex:var(--n, 1) 1 0; min-width:0; padding-top:var(--e8); border-top:4px solid var(--linha); font-size:var(--f13); color:var(--suave); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .partes li b { color:var(--tinta); font-weight:600; } .partes li.feito { border-color:var(--ok); } .partes li.agora { border-color:var(--acao); } .partes li.agora b { font-weight:700; }
+  /* os passos: o da vez em destaque, os já feitos com o visto. Cada um com um desenho pequeno de onde clicar */
+  .tarefas { list-style:none; margin:var(--e32) 0 0; padding:0; counter-reset:n; display:grid; gap:var(--e16); }
+  .tarefas li { counter-increment:n; display:grid; grid-template-columns:28px 1fr 240px; gap:var(--e16) var(--e24); align-items:start; padding:var(--e16); border:1px solid transparent; border-radius:var(--c12); transition:background-color .2s, border-color .2s; }
+  .tarefas li:first-child > div { grid-column:2 / -1; }
+  .tarefas li::before { content:counter(n); display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--banda); font-size:var(--f14); font-weight:700; transition:background-color .2s, color .2s; }
+  .tarefas li.agora { border-color:var(--linha); background:var(--folha); box-shadow:var(--sombra-leve); } .tarefas li.agora::before { background:var(--acao); color:var(--na-acao); }
+  .tarefas li.feito::before { content:"✓"; background:var(--ok); color:var(--fundo); }
+  .tarefas li.feito h3 { color:var(--suave); }
+  .tarefas p.suave { margin-top:var(--e4); } .tarefas .linha { margin-top:var(--e16); } .tarefas .linha .bt .i { width:18px; height:18px; }
+  .espera-ia { display:flex; align-items:center; gap:var(--e12); margin-top:var(--e16); padding:var(--e12) var(--e16); border-radius:var(--c12); background:var(--leve); font-size:var(--f14); font-weight:600; animation:abre .24s var(--sai); }
+  .roda { flex:none; width:16px; height:16px; border:2px solid var(--linha); border-top-color:var(--acao); border-radius:50%; animation:gira .8s linear infinite; }
+  /* os desenhos: pedaços de um chat, em miniatura. O que se clica pisca de leve */
+  .mini { display:grid; gap:var(--e8); padding:var(--e12); border-radius:var(--c12); background:var(--leve); font-size:var(--f13); line-height:1.4; user-select:none; transition:opacity .2s; }
+  .tarefas li:not(.agora) .mini { opacity:.7; } .mini > small { color:var(--suave); font-size:var(--f13); text-align:center; }
+  .mini-caixa { display:flex; align-items:flex-end; gap:var(--e8); padding:var(--e8) var(--e8) var(--e8) var(--e12); border:1px solid var(--linha); border-radius:var(--c12); background:var(--folha); }
+  .mini-caixa span { flex:1; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .mini .alvo { display:inline-flex; align-items:center; justify-content:center; gap:var(--e4); border-radius:var(--c8); background:var(--acao); color:var(--na-acao); font-weight:600; } .mini .alvo .i { width:14px; height:14px; stroke-width:2.4; }
+  .mini-caixa .alvo { flex:none; width:24px; height:24px; border-radius:50%; }
+  .tarefas li.agora .mini .alvo { animation:chama 1.6s ease-in-out infinite; } @keyframes chama { 50% { box-shadow:0 0 0 5px color-mix(in srgb, var(--acao) 22%, transparent); } }
+  .mini-bloco { border:1px solid var(--linha); border-radius:var(--c8); background:var(--folha); overflow:hidden; } .mini-bloco header { display:flex; justify-content:space-between; align-items:center; padding:var(--e4) var(--e4) var(--e4) var(--e8); background:var(--banda); color:var(--suave); }
+  .mini-bloco .alvo { padding:var(--e2) var(--e8); font-size:12px; } .mini-bloco code { display:block; padding:var(--e8); font:12px/1.5 Consolas, monospace; }
+  .mini-ok { display:flex; align-items:center; gap:var(--e8); padding:var(--e8) var(--e12); border:1px solid var(--linha); border-radius:var(--c8); background:var(--folha); } .mini-ok > .i { color:var(--ok); stroke-width:2.4; } .mini-ok span { display:grid; } .mini-ok small { color:var(--suave); }
+  @media (max-width:760px) { .tarefas li { grid-template-columns:28px 1fr; } .tarefas .mini { grid-column:2; max-width:320px; } .ida-volta { padding:var(--e12); gap:var(--e8); } .ida-volta .seta { min-width:72px; } .ida-volta .no { padding:var(--e8); } }
   .recado { margin-top:var(--e24); font-weight:600; } .recado:empty { display:none; } .recado.ok { color:var(--ok); } .recado.ruim { color:var(--erro); } #manual { margin-top:var(--e24); } #manual textarea { margin:var(--e12) 0; }
 
   /* pronto */
@@ -101,12 +141,13 @@
         <div><div><label for="varias0">Pessoas no vídeo</label><p class="nota">Em entrevistas e conversas, cada pessoa pode ganhar a sua voz.</p></div><span class="caixa"><select id="varias0"><option value="uma">Uma voz para todas</option><option value="cada">Uma voz para cada pessoa</option></select></span></div>
         <div><div><label for="escolha">Voz</label></div><span class="caixa"><select id="escolha"><option value="auto">A que mais combina com o vídeo</option><option value="antes">Quero ouvir e escolher antes</option></select></span></div>
         <div><div><label for="qualidade0">Qualidade da voz</label><p class="nota nota-voz"></p></div><span class="caixa"><select id="qualidade0"></select></span></div>
-        <div><div><label for="tradutor0">Tradução</label><p class="nota nota-trad"></p></div><span class="caixa"><select id="tradutor0"><option value="auto">Automática (grátis)</option><option value="claude">Usar sua IA favorita (grátis)</option></select></span></div>
+        <div><div><label for="fundo0">Música e efeitos do vídeo</label><p class="nota">Com o som do YouTube desligado, a música e os efeitos do vídeo tocam por baixo da voz. Para isso, o som do vídeo é baixado.</p></div><span class="caixa"><select id="fundo0"><option value="sim">Manter, sem a voz original</option><option value="nao">Só a voz dublada</option></select></span></div>
+        <div><div><label for="tradutor0">Tradução</label><p class="nota nota-trad"></p></div><span class="caixa"><select id="tradutor0"><option value="auto">Automática, aqui no PC</option><option value="claude">Pelo ChatGPT, Claude ou outra IA</option></select></span></div>
       </div>
     </details>
   </form>
   <section id="recentes" hidden><header><h2>Recentes</h2><a href="/biblioteca.html">Ver todos</a></header><div class="grade" id="r-grade"></div></section>
-  <ol class="roteiro" id="primeiros" hidden><li>Cole o link. O vídeo não é baixado, só o texto das falas.</li><li>O AI Dubber traduz e grava as vozes no seu dispositivo.</li><li>Assista no YouTube, com a voz dublada tocando junto.</li></ol>
+  <ol class="roteiro" id="primeiros" hidden><li>Cole o link. A imagem do vídeo não é baixada: só o texto das falas e o som, para saber quem fala e guardar a música de fundo.</li><li>O AI Dubber traduz e grava as vozes no seu dispositivo.</li><li>Assista no YouTube, com a voz dublada tocando junto.</li></ol>
 </section>
 
 <section id="t-video" class="video" hidden><img id="v-img" alt=""><div><h2 id="v-titulo"></h2><p class="nota" id="v-info"></p></div></section>
@@ -125,7 +166,7 @@
     <div class="pessoas" id="e-pessoas" role="tablist" aria-label="Escolha a voz de cada pessoa"></div>
     <p class="aviso calmo" id="e-parecidas" role="status"></p>
     <details id="e-vezes"><summary>Conferir quem fala</summary>
-      <p class="nota">O AI Dubber separa as pessoas pelo texto da legenda e pode errar. Se um trecho estiver com a pessoa errada, troque a letra dele.</p>
+      <p class="nota" id="vezes-nota">O AI Dubber separa as pessoas pelo texto da legenda e pode errar. Se um trecho estiver com a pessoa errada, troque a letra dele.</p>
       <ol class="vezes" id="vezes-lista"></ol>
     </details>
   </section>
@@ -133,7 +174,8 @@
   <div class="opcoes">
     <div class="campo"><label for="destino2">Dublar para</label><span class="caixa"><select id="destino2"></select></span></div>
     <div class="campo"><label for="qualidade">Qualidade da voz</label><span class="caixa"><select id="qualidade"></select></span><p class="nota nota-voz"></p></div>
-    <div class="campo"><label for="tradutor">Tradução</label><span class="caixa"><select id="tradutor"><option value="auto">Automática (grátis)</option><option value="claude">Usar sua IA generativa favorita (grátis)</option></select></span><p class="nota nota-trad"></p></div>
+    <div class="campo"><label for="fundo">Música e efeitos do vídeo</label><span class="caixa"><select id="fundo"><option value="sim">Manter, sem a voz original</option><option value="nao">Só a voz dublada</option></select></span><p class="nota">Com o som do YouTube desligado, a música e os efeitos do vídeo tocam por baixo da voz. Para isso, o som do vídeo é baixado.</p></div>
+    <div class="campo"><label for="tradutor">Tradução</label><span class="caixa"><select id="tradutor"><option value="auto">Automática, aqui no PC</option><option value="claude">Pelo ChatGPT, Claude ou outra IA</option></select></span><p class="nota nota-trad"></p></div>
   </div>
   <div class="fixa"><button class="bt quieto" id="bt-outro">Trocar de vídeo</button><button class="bt forte grande" id="bt-dublar"><span>Dublar com <span id="b-voz"></span></span></button></div>
 </section>
@@ -147,16 +189,29 @@
 </section>
 
 <section id="t-traducao" class="tela" hidden>
-  <h1 tabindex="-1">Traduza com a sua IA favorita</h1>
+  <h1 tabindex="-1">Traduza com a sua IA</h1>
   <p class="suave" id="tr-resumo"></p>
-  <ol class="tarefas">
-    <li><div><h3 id="tr-passo"></h3><div class="linha"><button class="bt forte" id="bt-gpt">Abrir no ChatGPT</button><button class="bt forte" id="bt-claude">Abrir no Claude</button><button class="bt quieto" id="bt-so-copiar">Copiar para outra IA</button></div></div></li>
-    <li><div><h3>No chat, aperte Enter</h3><p class="suave">O pedido já chega escrito. Se a caixa vier vazia, cole com Ctrl+V.</p></div></li>
-    <li><div><h3>Copie a resposta e volte para cá</h3><p class="suave">Use o botão de copiar do próprio chat. O programa pega sozinho.</p></div></li>
+  <!-- a ida e a volta, num desenho só: o pedido sai daqui, a resposta volta para cá -->
+  <div class="ida-volta" aria-hidden="true">
+    <span class="no"><i class="marca-mini"></i>AI Dubber</span>
+    <span class="seta"><small>pedido pronto</small><i></i><i class="volta"></i><small>resposta</small></span>
+    <span class="no"><i data-i="fora"></i>Seu chat de IA</span>
+  </div>
+  <div class="partes-ia" id="tr-partes-caixa" hidden><p class="nota" id="tr-conta"></p><ol class="partes" id="tr-partes" aria-label="Partes do pedido"></ol></div>
+  <ol class="tarefas" id="tr-tarefas">
+    <li><div><h3 id="tr-passo"></h3><p class="suave" id="tr-passo-nota"></p>
+      <div class="linha"><button class="bt forte" id="bt-gpt"><i data-i="fora"></i>Abrir no ChatGPT</button><button class="bt forte" id="bt-claude"><i data-i="fora"></i>Abrir no Claude</button><button class="bt quieto" id="bt-so-copiar"><i data-i="copiar"></i>Copiar para outra IA</button></div>
+      <p class="espera-ia" id="tr-espera" role="status" hidden><span class="roda"></span>Esperando a resposta. Quando copiar no chat, volte para esta janela.</p></div></li>
+    <li><div><h3>Envie o pedido</h3><p class="suave">O pedido já aparece escrito na caixa do chat: aperte Enter. Se a caixa vier vazia, clique nela e cole com <kbd>Ctrl</kbd> <kbd>V</kbd>.</p></div>
+      <div class="mini" aria-hidden="true"><div class="mini-caixa"><span>Traduza estas falas do vídeo… [1] Hi everyone, [2] Today I…</span><b class="alvo"><i data-i="cima"></i></b></div><small>Caixa do chat</small></div></li>
+    <li><div><h3>Copie a resposta</h3><p class="suave">A IA responde com as falas numeradas, num bloco de texto. Clique no botão de copiar, no canto do bloco.</p></div>
+      <div class="mini" aria-hidden="true"><div class="mini-bloco"><header><span>texto</span><b class="alvo"><i data-i="copiar"></i>Copiar</b></header><code>[1] Oi, pessoal<br>[2] Hoje eu vou…</code></div><small>Resposta da IA</small></div></li>
+    <li><div><h3>Volte para esta janela</h3><p class="suave">A resposta entra sozinha e a dublagem continua. Não precisa colar nada.</p></div>
+      <div class="mini" aria-hidden="true"><div class="mini-ok"><i data-i="certo"></i><span><b>Tradução recebida</b><small>Gravando as vozes…</small></span></div><small>AI Dubber</small></div></li>
   </ol>
   <p class="recado" id="recado" role="status"></p>
-  <details id="manual"><summary>Colar a resposta à mão</summary><textarea id="resposta" aria-label="Resposta da IA" placeholder="[1] Oi, pessoal..."></textarea><button class="bt" id="bt-enviar">Usar esta resposta</button></details>
-  <div class="acoes"><button class="bt" id="bt-completar">Completar com a Automática</button><button class="bt parar" id="bt-interromper2"><i data-i="x"></i><span>Interromper</span></button><button class="bt quieto" id="bt-cancelar2">Voltar às vozes</button></div>
+  <details id="manual"><summary>Voltou e nada aconteceu? Cole a resposta aqui</summary><textarea id="resposta" aria-label="Resposta da IA" placeholder="[1] Oi, pessoal..."></textarea><button class="bt" id="bt-enviar">Usar esta resposta</button></details>
+  <div class="acoes"><button class="bt" id="bt-completar">Traduzir o que falta com a Automática</button><button class="bt parar" id="bt-interromper2"><i data-i="x"></i><span>Interromper</span></button><button class="bt quieto" id="bt-cancelar2">Voltar às vozes</button></div>
 </section>
 
 <section id="t-pronto" class="tela" hidden>

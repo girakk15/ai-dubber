@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Descobre se a voz do vídeo é feminina ou masculina sem baixar o áudio.
+"""Descobre se a voz do vídeo é feminina ou masculina pelo texto (com o som, ouvir.py mede o tom da voz).
 
 Só usa texto: a escolha que a pessoa já fez para o canal, a apresentação no começo do vídeo ("I'm Nicole") e o nome do
 canal ("Move With Nicole"). Sem pista, ou com pistas que se contradizem, devolve None: aí o programa pergunta, não chuta.

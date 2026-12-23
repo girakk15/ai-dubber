@@ -40,11 +40,12 @@ function estado(t, explica = "", ok = false) {
 }
 
 // ---- áudio em pedaços
+const comFundo = () => mudo && !!(info && info.fundo);  // sem o som do navegador, a música e os efeitos do vídeo vêm com a voz
 function pegar(n, vel) {
-  const k = n + "|" + vel;
+  const f = comFundo() ? 1 : 0, k = n + "|" + vel + "|" + f;
   if (!pedacos.has(k)) {
     const p = (async () => {
-      const r = await fetch(`/api/pedaco?d=${encodeURIComponent(pasta)}&n=${n}&vel=${vel}`);
+      const r = await fetch(`/api/pedaco?d=${encodeURIComponent(pasta)}&n=${n}&vel=${vel}&fundo=${f}`);
       if (!r.ok) throw new Error();
       const pcm = new Int16Array(await r.arrayBuffer());
       if (!pcm.length) return null;  // acabou a dublagem
@@ -106,8 +107,10 @@ function avaliar(s) {
 const SOLTA = 60000;  // sem o vídeo por este tempo, o som do navegador volta: a pessoa foi fazer outra coisa
 function calar(sim) {
   if (sim === mudo) return;
+  const antes = comFundo();
   mudo = sim;
   mandar("som", { mudo:sim }).catch(() => { mudo = !sim; });
+  if (toca && comFundo() !== antes) comecar(posVoz(), toca.vel);  // a música entra ou sai já no próximo instante
 }
 function seguir(d) {
   if (!info) return;
@@ -229,7 +232,7 @@ function tocar(s, folga) {
   fora = Math.abs(dif) > folga ? fora + 1 : 0;
   if (!toca || toca.vel !== s.vel || Math.abs(dif) > 0.5 || fora >= 3) comecar(alvo, s.vel);
   else completar(toca);
-  const x = [s.vel !== 1 && "Velocidade " + String(s.vel).replace(".", ",") + "x.", mudo ? "O navegador está sem som, para você ouvir só a voz." : "Para mudar o som original, use o volume do YouTube."];
+  const x = [s.vel !== 1 && "Velocidade " + String(s.vel).replace(".", ",") + "x.", mudo ? (info.fundo ? "O som do navegador está desligado: você ouve a voz com a música e os efeitos do vídeo." : "O navegador está sem som, para você ouvir só a voz.") : "Para mudar o som original, use o volume do YouTube."];
   estado("Sincronizado", x.filter(Boolean).join(" "), true);
 }
 
